@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 
 const RAIZ = path.join(import.meta.dirname, "../docs");
-const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
 http.createServer((pedido, resposta) => {
   const nome = decodeURIComponent(new URL(pedido.url, "http://x").pathname);
   const arquivo = path.join(RAIZ, nome.endsWith("/") ? `${nome}index.html` : nome);

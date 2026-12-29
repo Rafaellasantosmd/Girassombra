@@ -8,6 +8,8 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 
 - **Pela linha:** 494 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce.
 - **De onde para onde:** estimativa em linha reta, para quando a linha não está nos dados.
+- **Do meu jeito:** cores, ônibus, letreiro, letra, tamanho do texto e ordem das telas. Fica guardado só no aparelho.
+- **Minhas viagens:** guarda viagens e responde com um toque.
 - **Mapa:** mostra em que parte do caminho o sol bate em cada lado. A mesma informação aparece em texto.
 
 ## Abrir no computador
@@ -27,8 +29,11 @@ Não há dependências para instalar nem etapa de build.
 | `docs/dados.js` | Leitura dos dados e montagem da viagem |
 | `docs/mapa.js` | Mapa, com MapLibre e OpenFreeMap |
 | `docs/app.js` | Formulário e resultado |
+| `docs/visual.js`, `temas.js`, `cena.js`, `icones.js` | Personalização, cores com contraste garantido e desenhos |
+| `docs/mascote/` | O mascote. Os desenhos saem de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
 | `scripts/gerar-dados.mjs` | Gera `docs/dados` a partir do GTFS |
+| `DESIGN.md` | Regras de cor, letra, mascote e escrita |
 | `testes/` | Testes do cálculo e dos dados |
 
     npm test        # testes

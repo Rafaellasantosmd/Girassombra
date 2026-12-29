@@ -61,10 +61,12 @@ export async function abrirMapa(caixa, pontos, segmentos, aindaVale) {
   const pino = (texto, p, anchor) => new gl.Marker({ element: Object.assign(document.createElement("div"), { className: "pino", textContent: texto }), anchor }).setLngLat([p.lon, p.lat]).addTo(m);
   pino("Sobe", pontos[0], "bottom");
   pino("Desce", pontos.at(-1), "top");
+  // Só o estilo é indispensável. Um pedaço de mapa que falhe depois não derruba o resto.
   await new Promise((certo, errado) => {
-    m.once("load", certo);
-    m.once("error", (e) => errado(e.error));
-    setTimeout(() => errado(new Error("O mapa demorou demais")), 20000);
+    const limite = setTimeout(() => errado(new Error("O mapa demorou demais")), 20000);
+    const falhou = (e) => { clearTimeout(limite); errado(e.error); };
+    m.once("error", falhou);
+    m.once("style.load", () => { clearTimeout(limite); m.off("error", falhou); m.on("error", (e) => console.warn("Mapa:", e.error)); certo(); });
   });
   if (mapa !== m) return;
   m.addSource("trajeto", { type: "geojson", data: linhasPorLado(pontos, segmentos) });

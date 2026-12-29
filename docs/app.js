@@ -171,38 +171,56 @@ function usarOndeEstou() {
 
 /* ---------- memória do aparelho ---------- */
 const chaveLocal = (l) => (l && !l.aqui ? [l.nome, l.bairro] : null);
+const viagemAtual = () => (modo() === "reta"
+  ? { modo: "reta", origem: chaveLocal(buscaOrigem.escolhido), destino: chaveLocal(buscaDestino.escolhido) }
+  : { modo: "linha", linha: linha?.id, sentido: sentidos.indexOf(sentido), embarque: $("embarque").value, desembarque: $("desembarque").value });
 function guardar() {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify({
-      modo: modo(), linha: linha?.id, sentido: sentidos.indexOf(sentido), embarque: $("embarque").value, desembarque: $("desembarque").value,
-      origem: chaveLocal(buscaOrigem.escolhido), destino: chaveLocal(buscaDestino.escolhido),
-    }));
+    localStorage.setItem(CHAVE, JSON.stringify(viagemAtual()));
   } catch { /* sem armazenamento, o site segue funcionando */ }
 }
 
 async function restaurar() {
   try {
     const v = JSON.parse(localStorage.getItem(CHAVE));
-    if (!v) return;
-    if (v.modo === "reta") {
-      $("modo-reta").checked = true;
-      const lista = await trocarModo();
-      for (const [b, k] of [[buscaOrigem, v.origem], [buscaDestino, v.destino]]) {
-        const l = k && lista.find((x) => x.nome === k[0] && x.bairro === k[1]);
-        if (l && !b.escolhido) b.escolher(l);
-      }
-      return;
-    }
-    const l = linhas.find((x) => x.id === v.linha);
-    if (!l || linha) return;
-    buscaLinha.escolhido = l;
-    buscaLinha.carregar(linhas);
-    await escolherLinha(l);
-    if (linha !== l || !sentidos[v.sentido]) return;
-    escolherSentido(v.sentido);
-    if (Number(v.embarque) < sentido.paradas.length - 1) $("embarque").value = v.embarque;
-    listarDesembarques(Number(v.desembarque));
+    if (v && !linha) await preencher(v);
   } catch (e) { console.warn("Viagem guardada ignorada", e); }
+}
+
+// Preenche o formulário com uma viagem guardada. Devolve false se algo dela não existe mais nos dados.
+async function preencher(v) {
+  $(v.modo === "reta" ? "modo-reta" : "modo-linha").checked = true;
+  if (v.modo === "reta") {
+    const lista = await trocarModo();
+    const [de, para] = [v.origem, v.destino].map((k) => k && lista.find((x) => x.nome === k[0] && x.bairro === k[1]));
+    for (const [b, l] of [[buscaOrigem, de], [buscaDestino, para]]) if (l) { b.campo.value = ""; b.escolher(l); }
+    return Boolean(de && para);
+  }
+  trocarModo();
+  const l = linhas.find((x) => x.id === v.linha);
+  if (!l) return false;
+  buscaLinha.campo.value = "";
+  buscaLinha.escolhido = l;
+  buscaLinha.carregar(linhas);
+  await escolherLinha(l);
+  if (linha !== l || !sentidos[v.sentido]) return false;
+  escolherSentido(v.sentido);
+  if (!(Number(v.embarque) < sentido.paradas.length - 1)) return false;
+  $("embarque").value = v.embarque;
+  listarDesembarques(Number(v.desembarque));
+  return $("desembarque").value === String(v.desembarque);
+}
+
+// Toque em uma viagem guardada: preenche e já responde para agora.
+async function abrirViagem(v) {
+  $("quando-agora").checked = true;
+  trocarQuando();
+  let certo = false;
+  try { certo = await preencher(v); } catch (e) { console.error(e); }
+  if (certo) { $("viagem").requestSubmit(); return; }
+  const b = v.modo === "reta" ? buscaOrigem : buscaLinha;
+  b.erro("Esta viagem guardada mudou nos dados da Prefeitura. Escolha de novo.");
+  b.campo.focus();
 }
 
 /* ---------- resultado ---------- */
@@ -216,20 +234,22 @@ const TEXTOS = {
 // Ônibus visto de cima, com a frente para o alto. Decorativo: o texto ao lado diz o mesmo.
 function desenharOnibus(r) {
   const bom = { esquerdo: r.lado === "esquerdo", direito: r.lado === "direito" };
+  const temLado = bom.esquerdo || bom.direito;
   const rotulo = { "tanto-faz": "Parecido", "sem-sol": "Sem sol" }[r.lado];
   const bancos = (x, ok) => [0, 1, 2, 3, 4].map((i) => [0, 1].map((j) =>
-    `<rect x="${x + j * 25}" y="${76 + i * 31}" width="21" height="23" rx="5" fill="${ok ? "#fff" : "var(--tinta)"}" fill-opacity="${ok ? 1 : 0.28}"/>`).join("")).join("");
+    `<rect x="${x + j * 25}" y="${76 + i * 31}" width="21" height="23" rx="5" fill="${ok ? "var(--sobre-azul)" : "#12181f"}" fill-opacity="${ok ? 1 : 0.3}"/>`).join("")).join("");
   const lado = (x, l) => {
     const ok = bom[l];
-    return `<path d="${x < 160 ? "M160 30H112a22 22 0 0 0-22 22v166a14 14 0 0 0 14 14h56z" : "M160 30h48a22 22 0 0 1 22 22v166a14 14 0 0 1-14 14h-56z"}" fill="${ok ? "var(--azul)" : "#fff"}"/>${bancos(x, ok)}`;
+    return `<path d="${x < 160 ? "M160 30H112a22 22 0 0 0-22 22v166a14 14 0 0 0 14 14h56z" : "M160 30h48a22 22 0 0 1 22 22v166a14 14 0 0 1-14 14h-56z"}" fill="${ok ? "var(--azul)" : temLado ? "#ff9a2e" : "#fff"}"/>${bancos(x, ok)}`;
   };
   const texto = (x, ancora, l) => `<text x="${x}" y="128" text-anchor="${ancora}" fill="var(--tinta)">${l === "esquerdo" ? "Esquerdo" : "Direito"}</text><text x="${x}" y="150" text-anchor="${ancora}" fill="var(--tinta)">${rotulo ?? (bom[l] ? "Menos sol" : "Mais sol")}</text>`;
-  const sol = bom.esquerdo ? 276 : bom.direito ? 44 : null;
+  const sol = bom.esquerdo ? 276 : 44;
+  const raios = [0, 45, 90, 135, 180, 225, 270, 315].map((g) => `<path d="M0-31V-39" transform="translate(${sol} 66) rotate(${g})" stroke="var(--tinta)" stroke-width="4" stroke-linecap="round"/>`).join("");
   return `<svg viewBox="0 0 320 244" aria-hidden="true" focusable="false">
-    ${sol ? `<circle cx="${sol}" cy="66" r="25" fill="#fff" stroke="var(--tinta)" stroke-width="3"/>` : ""}
+    ${temLado ? `${raios}<circle cx="${sol}" cy="66" r="24" fill="#ff9a2e" stroke="var(--tinta)" stroke-width="4"/>` : ""}
     <text x="160" y="20" text-anchor="middle" fill="var(--tinta)">Frente</text>
     ${lado(97, "esquerdo")}${lado(174, "direito")}
-    <circle cx="121" cy="56" r="9" fill="none" stroke="${bom.esquerdo ? "#fff" : "var(--tinta)"}" stroke-width="4"/>
+    <circle cx="121" cy="56" r="9" fill="none" stroke="${bom.esquerdo ? "var(--sobre-azul)" : "#12181f"}" stroke-width="4"/>
     <path d="M112 30h96a22 22 0 0 1 22 22v166a14 14 0 0 1-14 14H104a14 14 0 0 1-14-14V52a22 22 0 0 1 22-22z" fill="none" stroke="var(--tinta)" stroke-width="4"/>
     ${texto(80, "end", "esquerdo")}${texto(240, "start", "direito")}</svg>`;
 }
@@ -241,7 +261,7 @@ function mostrarResultado(r, reta) {
   $("etiqueta-reta").hidden = !reta;
   $("onibus").innerHTML = desenharOnibus(r);
   // Em linha reta não há trechos de verdade, então porcentagem daria uma precisão que não existe.
-  $("detalhes").hidden = reta || r.lado === "sem-sol";
+  for (const id of ["bloco-barras", "bloco-trechos"]) $(id).hidden = reta || r.lado === "sem-sol";
 
   $("barras").replaceChildren(...["esquerdo", "direito"].map((l) => {
     const cheio = criar("i");
@@ -262,6 +282,7 @@ async function mostrarMapa(pontos, r, reta) {
   const meu = ++pedidoDeMapa;
   fecharMapa();
   $("mapa").replaceChildren();
+  if ($("bloco-mapa").hasAttribute("data-oculto")) return; // a pessoa escolheu não ver o mapa
   $("legenda-mapa").textContent = reta
     ? "A linha reta mostra só a direção geral. O ônibus faz outro caminho."
     : "Caminho do ônibus entre os seus pontos.";
@@ -277,8 +298,8 @@ async function mostrarMapa(pontos, r, reta) {
     await abrirMapa($("mapa"), pontos, r.segmentos, () => meu === pedidoDeMapa);
     if (meu === pedidoDeMapa) $("erro-mapa").textContent = "";
   } catch (e) {
-    console.error(e);
     if (meu !== pedidoDeMapa) return;
+    console.error(e);
     fecharMapa();
     $("mapa").replaceChildren();
     $("erro-mapa").textContent = "O mapa não abriu. A resposta acima continua valendo.";
@@ -331,6 +352,7 @@ function enviar(ev) {
   $("ressalva").hidden = !viagem.curta;
   $("ressalva").textContent = viagem.curta ? "Em viagem curta, as curvas pesam mais e esta estimativa erra mais. Se souber a linha, procure por ela." : "";
   mostrarResultado(r, viagem.reta);
+  document.dispatchEvent(new CustomEvent("girassombra:resultado", { detail: { lado: r.lado, viagem: viagemAtual(), texto: viagem.texto } }));
   mudarTela(true);
   mostrarMapa(viagem.pontos, r, viagem.reta);
 }
@@ -343,6 +365,7 @@ for (const id of ["modo-linha", "modo-reta"]) $(id).addEventListener("change", t
 $("onde-estou").addEventListener("click", usarOndeEstou);
 $("viagem").addEventListener("submit", enviar);
 $("voltar").addEventListener("click", () => { pedidoDeMapa++; fecharMapa(); mudarTela(false); });
+document.addEventListener("girassombra:abrir", (e) => abrirViagem(e.detail));
 trocarQuando();
 trocarModo();
 try {

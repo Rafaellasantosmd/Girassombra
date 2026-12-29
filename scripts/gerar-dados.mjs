@@ -45,7 +45,7 @@ const rotas = await tudo("routes.txt");
 const viagens = await tudo("trips.txt");
 const paradas = new Map();
 for (const p of await tudo("stops.txt")) {
-  const q = { nome: p.stop_name.replace(/^Ponto Final:\s*/, "").replace(/^BRS [\d,I ]+:\s*/, ""), lat: Number(p.stop_lat), lon: Number(p.stop_lon) };
+  const q = { nome: p.stop_name.replace(/^Ponto Final:\s*/, "").replace(/^BRS [\d,I ]+:\s*/, "").replace(/\s*::\s*(?:(Linhas|Sentido):?)?/g, (_, p) => (p ? `, ${p.toLowerCase()}` : ", ")), lat: Number(p.stop_lat), lon: Number(p.stop_lon) };
   q.bairro = bairros.find((b) => dentro(b.aneis, q))?.nome ?? "";
   paradas.set(p.stop_id, q);
 }
