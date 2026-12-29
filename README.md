@@ -1,41 +1,58 @@
 # Girassombra
 
-O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ônibus vai pegar e ele mostra de que lado sentar para pegar menos sol, pelo trajeto da linha e pela posição do sol no horário da viagem. Começa pelo município do Rio de Janeiro.
+O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ônibus vai pegar e ele mostra de que lado sentar para pegar menos sol, pelo trajeto e pela posição do sol no horário da viagem. Começa pelo município do Rio de Janeiro.
 
-**Situação:** a tela funciona, mas o resultado ainda é um exemplo fixo. O cálculo não foi escrito, então não use para escolher seu lugar.
+**Situação:** o cálculo e as linhas são reais, mas a resposta ainda não foi conferida em viagens de verdade.
 
-## Pastas
+## O que faz
 
-| Pasta | O que tem |
+- **Pela linha:** 494 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce.
+- **De onde para onde:** estimativa em linha reta, para quando a linha não está nos dados.
+- **Mapa:** mostra em que parte do caminho o sol bate em cada lado. A mesma informação aparece em texto.
+
+## Abrir no computador
+
+Com o Node.js 22 ou mais novo, na raiz do projeto:
+
+    npm start
+
+Não há dependências para instalar nem etapa de build.
+
+## Arquivos
+
+| Caminho | O que tem |
 | --- | --- |
-| `site/` | A tela, em HTML, CSS e JavaScript, sem etapa de build |
-| `calculo/` | O cálculo do lado do sol, em Rust. Por enquanto só os tipos |
+| `docs/` | O site publicado. O nome é exigência do GitHub Pages |
+| `docs/calculo.js` | Posição do sol e lado do ônibus. Só contas |
+| `docs/dados.js` | Leitura dos dados e montagem da viagem |
+| `docs/mapa.js` | Mapa, com MapLibre e OpenFreeMap |
+| `docs/app.js` | Formulário e resultado |
+| `docs/dados/` | Dados gerados. Não edite à mão |
+| `scripts/gerar-dados.mjs` | Gera `docs/dados` a partir do GTFS |
+| `testes/` | Testes do cálculo e dos dados |
 
-O site e o cálculo se encontram em uma função só, `calcularLado`, em `site/calculo.js`. Para ligar o cálculo de verdade, troque o corpo dela e devolva `exemplo: false`. O aviso preto no topo de `site/index.html` é fixo e precisa sair junto.
+    npm test        # testes
+    npm run tipos   # confere os tipos escritos nos comentários
 
-## Abrir o site
+## Como decide o lado
 
-Com o Node.js instalado, na raiz do projeto:
+Para cada segmento do trajeto, compara a direção do ônibus com a direção e a altura do sol na hora em que ele passa ali, pelo horário programado. Soma o tempo de sol em cada lado e recomenda o que tem menos. Se a diferença for menor que 10 pontos percentuais, responde "tanto faz".
 
-    npx serve site
+O cálculo supõe céu aberto: não considera nuvens, prédios, morros, túneis nem atraso.
 
-Abrir o `index.html` com dois cliques não funciona, porque o navegador bloqueia módulos JavaScript em `file://`.
+## Atualizar os dados
 
-## Rodar o cálculo
+1. Baixe e abra o [GTFS da SMTR](https://dados.mobilidade.rio/gtfs/schedule) em uma pasta.
+2. Baixe os [bairros](https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Cartografia/Limites_administrativos/MapServer/4/query?where=1%3D1&outFields=nome&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&f=geojson) como `bairros.geojson`.
+3. Rode `node scripts/gerar-dados.mjs <pasta do GTFS> <bairros.geojson>` e depois `npm test`.
 
-Com o [Rust](https://rustup.rs) instalado, na raiz do projeto:
+O arquivo atual é de 03/06/2026 e algumas linhas em circulação não estão nele, como 222, 439 e 463.
 
-    cargo run
-    cargo test
+## Créditos
 
-Se o projeto estiver em uma pasta sincronizada (OneDrive, Dropbox), mande a compilação para fora dela. Crie `.cargo/config.toml` na raiz, que o git ignora:
-
-    [build]
-    target-dir = "C:/caminho/fora/da/sincronizacao"
-
-## Dados
-
-Linhas e pontos: SMTR, Prefeitura do Rio, [data.rio](https://www.data.rio) (CC BY 4.0), cópia de maio de 2026. O site usa só uma amostra: três linhas, com alguns pontos de cada.
+- Linhas, pontos e trajetos: SMTR, Prefeitura do Rio, [data.rio](https://www.data.rio) (CC BY 4.0), simplificados.
+- Bairros: Instituto Pereira Passos, Prefeitura do Rio.
+- Mapa: [OpenFreeMap](https://openfreemap.org), OpenMapTiles e OpenStreetMap.
 
 ## Licença
 

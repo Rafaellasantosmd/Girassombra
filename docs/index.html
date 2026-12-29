@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Girassombra</title>
+<meta name="description" content="Veja de que lado do ônibus sentar para pegar menos sol, pela linha, pelo trecho e pelo horário. Rio de Janeiro.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffd12e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="aviso"><p><strong>Versão de teste.</strong> O cálculo é real, mas ainda não foi conferido na rua.</p></header>
+
+<main id="conteudo" tabindex="-1">
+
+  <section id="tela-busca" aria-labelledby="titulo-busca">
+    <div class="topo">
+      <div class="miolo topo-grade">
+        <div>
+          <p class="marca">Girassombra</p>
+          <h1 id="titulo-busca" tabindex="-1">De que lado eu sento?</h1>
+          <p>Diga qual ônibus você vai pegar e veja o lado com menos sol.</p>
+        </div>
+        <svg class="cena" viewBox="0 0 320 130" aria-hidden="true" focusable="false">
+          <circle cx="268" cy="34" r="26" fill="#fff"/>
+          <path d="M0 118h320v12H0z" fill="var(--tinta)"/>
+          <path d="M26 118 60 100h170l-24 18z" fill="#d9a900"/>
+          <rect x="52" y="34" width="184" height="74" rx="12" fill="#fff"/>
+          <path d="M52 78h184v18a12 12 0 0 1-12 12H64a12 12 0 0 1-12-12z" fill="var(--azul)"/>
+          <g fill="#12304f"><rect x="62" y="44" width="30" height="26" rx="4"/><rect x="98" y="44" width="30" height="26" rx="4"/><rect x="134" y="44" width="30" height="26" rx="4"/><rect x="198" y="44" width="32" height="34" rx="5"/></g>
+          <rect x="170" y="44" width="22" height="58" rx="3" fill="#12304f"/><path d="M181 44v58" stroke="#fff" stroke-width="2"/>
+          <circle cx="90" cy="108" r="13" fill="var(--tinta)"/><circle cx="90" cy="108" r="5" fill="#fff"/>
+          <circle cx="212" cy="108" r="13" fill="var(--tinta)"/><circle cx="212" cy="108" r="5" fill="#fff"/>
+        </svg>
+      </div>
+    </div>
+
+    <form id="viagem" class="miolo" novalidate>
+      <fieldset class="opcoes campo">
+        <legend>Como você quer procurar</legend>
+        <div class="lado-a-lado">
+          <label class="opcao"><input type="radio" name="modo" id="modo-linha" value="linha" checked><span>Pela linha</span></label>
+          <label class="opcao"><input type="radio" name="modo" id="modo-reta" value="reta"><span>De onde para onde</span></label>
+        </div>
+      </fieldset>
+
+      <div id="bloco-linha">
+        <div class="campo" id="campo-linha">
+          <label for="busca-linha">Linha do ônibus</label>
+          <p class="dica" id="dica-linha">Digite o número ou o nome, como 513 ou Urca.</p>
+          <input id="busca-linha" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="dica-linha erro-linha">
+          <p id="contagem-linha" class="contagem" role="status"></p>
+          <fieldset class="opcoes">
+            <legend class="so-leitor">Escolha a linha</legend>
+            <div id="lista-linha"></div>
+          </fieldset>
+          <p class="erro" id="erro-linha" hidden></p>
+        </div>
+        <div id="resto" hidden>
+          <fieldset class="opcoes campo" id="grupo-sentido">
+            <legend>Para onde o ônibus vai</legend>
+            <div id="lista-sentidos"></div>
+          </fieldset>
+          <p class="dica" id="aviso-circular" hidden>Esta linha é circular. Confira se o ponto é o da ida ou o da volta.</p>
+          <div class="campo dupla">
+            <div>
+              <label for="embarque">Onde você sobe</label>
+              <select id="embarque"></select>
+            </div>
+            <div>
+              <label for="desembarque">Onde você desce</label>
+              <select id="desembarque"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bloco-reta" hidden>
+        <p class="dica">Serve para qualquer ônibus. É uma estimativa pela direção geral da viagem, sem o caminho exato.</p>
+        <div class="campo" id="campo-origem">
+          <label for="busca-origem">De onde você sai</label>
+          <p class="dica" id="dica-origem">Digite um bairro ou o nome de um ponto.</p>
+          <button class="secundario" type="button" id="onde-estou">Usar onde estou agora</button>
+          <input id="busca-origem" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="dica-origem erro-origem">
+          <p id="contagem-origem" class="contagem" role="status"></p>
+          <fieldset class="opcoes">
+            <legend class="so-leitor">Escolha o lugar de saída</legend>
+            <div id="lista-origem"></div>
+          </fieldset>
+          <p class="erro" id="erro-origem" hidden></p>
+        </div>
+        <div class="campo" id="campo-destino">
+          <label for="busca-destino">Para onde você vai</label>
+          <p class="dica" id="dica-destino">Digite um bairro ou o nome de um ponto.</p>
+          <input id="busca-destino" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="dica-destino erro-destino">
+          <p id="contagem-destino" class="contagem" role="status"></p>
+          <fieldset class="opcoes">
+            <legend class="so-leitor">Escolha o lugar de chegada</legend>
+            <div id="lista-destino"></div>
+          </fieldset>
+          <p class="erro" id="erro-destino" hidden></p>
+        </div>
+      </div>
+
+        <fieldset class="opcoes campo">
+          <legend>Quando</legend>
+          <div class="lado-a-lado">
+            <label class="opcao"><input type="radio" name="quando" id="quando-agora" value="agora" checked><span>Agora</span></label>
+            <label class="opcao"><input type="radio" name="quando" id="quando-outro" value="outro"><span>Outro horário</span></label>
+          </div>
+          <div id="caixa-hora" hidden>
+            <label for="hora">Dia e hora, no horário do Rio</label>
+            <input type="datetime-local" id="hora" aria-describedby="erro-hora">
+            <p class="erro" id="erro-hora" hidden></p>
+          </div>
+        </fieldset>
+
+      <button class="principal" type="submit">Ver o melhor lado</button>
+    </form>
+  </section>
+
+  <section id="tela-resultado" aria-labelledby="resposta" hidden>
+    <div class="topo resposta-topo">
+      <div class="miolo resultado-grade">
+        <div>
+          <p class="etiqueta" id="etiqueta-reta">Estimativa pela direção geral</p>
+          <h1 id="resposta" tabindex="-1"></h1>
+          <p id="explica"></p>
+          <p id="resumo-viagem" class="viagem"></p>
+          <p id="ressalva" class="viagem" hidden></p>
+        </div>
+        <div id="onibus"></div>
+      </div>
+    </div>
+    <div class="miolo" id="detalhes">
+      <h2>Sol em cada lado</h2>
+      <div id="barras"></div>
+      <h2 id="titulo-trechos">Ao longo da viagem</h2>
+      <ol id="trechos"></ol>
+    </div>
+    <section class="miolo" aria-labelledby="titulo-mapa">
+      <h2 id="titulo-mapa">No mapa</h2>
+      <p id="legenda-mapa"></p>
+      <ul id="cores" class="cores" aria-hidden="true"></ul>
+      <div id="mapa"></div>
+      <p id="erro-mapa" class="dica" role="status"></p>
+    </section>
+    <div class="miolo rodape-resultado">
+      <button class="principal" type="button" id="voltar">Mudar a viagem</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="miolo">
+    <p>Linhas e pontos: SMTR, Prefeitura do Rio, <a href="https://www.data.rio">data.rio</a> (CC BY 4.0). Bairros: Instituto Pereira Passos. <span id="data-dados"></span></p>
+    <p>Sua última viagem fica guardada só neste aparelho. Sua localização não é guardada nem enviada.</p>
+  </div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

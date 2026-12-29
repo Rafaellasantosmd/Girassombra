@@ -1,4 +1,1 @@
-# Compilação do Rust
-target/
-# Configuração local do cargo: guarda um caminho que só vale neste computador
-/.cargo/
+node_modules/

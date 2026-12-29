@@ -1,0 +1,98 @@
+// @ts-check
+// Lê os arquivos de docs/dados, gerados por scripts/gerar-dados.mjs, e monta os pontos da viagem.
+import { distancia } from "./calculo.js";
+
+/**
+ * @typedef {import("./calculo.js").Lugar} Lugar
+ * @typedef {import("./calculo.js").Ponto} Ponto
+ * @typedef {{id:string, numero:string, nome:string, outro:string}} Linha
+ * @typedef {{nome:string, vertice:number, t:number}} Parada  vertice é a posição da parada no traçado
+ * @typedef {{destino:string, circular:boolean, paradas:Parada[], tracado:Lugar[]}} Sentido
+ * @typedef {Lugar & {nome:string, bairro:string}} Local
+ */
+
+/** Velocidade média das viagens no horário da Prefeitura, em metros por segundo. */
+const VELOCIDADE = 22 / 3.6;
+/** O ônibus não vai reto: anda mais que a distância entre os pontos. */
+const VOLTAS = 1.4;
+
+/** @param {string} arquivo */
+async function ler(arquivo) {
+  const r = await fetch(new URL(`dados/${arquivo}`, import.meta.url));
+  if (!r.ok) throw new Error(`${arquivo}: ${r.status}`);
+  return r.json();
+}
+
+/** @returns {Promise<{arquivo:string, validoAte:string, linhas:Linha[]}>} */
+export async function lerLinhas() {
+  const d = await ler("linhas.json");
+  return { ...d, linhas: d.linhas.map((/** @type {string[]} */ [id, numero, nome, outro]) => ({ id, numero, nome, outro })) };
+}
+
+/** @returns {Promise<Local[]>} */
+export async function lerLocais() {
+  const lista = await ler("locais.json");
+  return lista.map((/** @type {[string,string,number,number]} */ [nome, bairro, lat, lon]) => ({ nome, bairro, lat: lat / 1e5, lon: lon / 1e5 }));
+}
+
+/** @param {any} s @returns {Sentido} */
+export function abrirSentido(s) {
+  let [lat, lon] = [0, 0];
+  const tracado = [];
+  for (let i = 0; i < s.tracado.length; i += 2) {
+    lat += s.tracado[i];
+    lon += s.tracado[i + 1];
+    tracado.push({ lat: lat / 1e5, lon: lon / 1e5 });
+  }
+  const paradas = s.paradas.map((/** @type {[string,number,number]} */ [nome, vertice, t]) => ({ nome, vertice, t }));
+  return { destino: s.destino, circular: s.circular, paradas, tracado };
+}
+
+/** @param {string} id @returns {Promise<Sentido[]>} */
+export async function lerSentidos(id) {
+  return (await ler(`linha/${encodeURIComponent(id)}.json`)).map(abrirSentido);
+}
+
+/** Paradas em que dá para descer. Em linha circular, a viagem pode passar pelo ponto final e continuar.
+ * @param {Sentido} s @param {number} embarque @returns {number[]} */
+export function desembarques(s, embarque) {
+  const depois = s.paradas.map((_, i) => i).slice(embarque + 1);
+  return s.circular ? [...depois, ...s.paradas.map((_, i) => i).slice(1, embarque)] : depois;
+}
+
+/** Pontos entre duas paradas, com o tempo distribuído pela distância. @param {Sentido} s @param {number} de @param {number} ate @returns {Ponto[]} */
+function recorte(s, de, ate) {
+  /** @type {Ponto[]} */ const pontos = [];
+  for (let p = de; p < ate; p++) {
+    const [a, b] = [s.paradas[p], s.paradas[p + 1]];
+    const v = s.tracado.slice(a.vertice, b.vertice + 1);
+    const metros = v.map((q, i) => (i ? distancia(v[i - 1], q) : 0));
+    const total = metros.reduce((x, y) => x + y, 0);
+    let andado = 0;
+    v.forEach((q, i) => {
+      andado += metros[i];
+      if (i || !pontos.length) pontos.push({ ...q, t: a.t + (total ? andado / total : 0) * (b.t - a.t) });
+    });
+  }
+  return pontos;
+}
+
+/** @param {Sentido} s @param {number} embarque @param {number} desembarque @returns {Ponto[]} */
+export function pontosDaLinha(s, embarque, desembarque) {
+  if (desembarque > embarque) return recorte(s, embarque, desembarque);
+  const inicio = recorte(s, embarque, s.paradas.length - 1);
+  const fim = inicio[inicio.length - 1]?.t ?? s.paradas[embarque].t;
+  const resto = recorte(s, 0, desembarque).map((p) => ({ ...p, t: p.t - s.paradas[0].t + fim }));
+  return [...inicio, ...resto.slice(inicio.length ? 1 : 0)];
+}
+
+/** Viagem em linha reta, para quando não se sabe a linha. @param {Lugar} de @param {Lugar} para @returns {Ponto[]} */
+export function pontosEmReta(de, para) {
+  const segundos = distancia(de, para) * VOLTAS / VELOCIDADE;
+  const partes = Math.max(1, Math.ceil(segundos / 120));
+  return Array.from({ length: partes + 1 }, (_, i) => ({
+    lat: de.lat + (para.lat - de.lat) * i / partes,
+    lon: de.lon + (para.lon - de.lon) * i / partes,
+    t: segundos * i / partes,
+  }));
+}

@@ -1,0 +1,10 @@
+{
+  "name": "girassombra",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/servir.mjs",
+    "test": "node --test testes/*.test.mjs",
+    "tipos": "npx -y -p typescript@5 tsc --allowJs --checkJs --noEmit --strict --target es2022 --module es2022 --lib es2023,dom docs/calculo.js docs/dados.js"
+  }
+}
