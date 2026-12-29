@@ -1,14 +1,18 @@
 // Transforma o GTFS da Prefeitura nos arquivos pequenos de docs/dados.
-// Uso: node scripts/gerar-dados.mjs <pasta com o GTFS aberto> <bairros.geojson>
+// Uso: node scripts/gerar-dados.mjs <pasta com o GTFS aberto> [--aceitar-queda]
+// Só grava depois de conferir tudo. Se algo falhar, os dados anteriores ficam como estavam.
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { distancia } from "../docs/calculo.js";
+import { codificar, juntar, lerComplementos } from "./complemento.mjs";
 
-const [pasta, arquivoBairros] = process.argv.slice(2);
-if (!pasta || !arquivoBairros) throw new Error("Uso: node scripts/gerar-dados.mjs <pasta do GTFS> <bairros.geojson>");
+const [pasta, opcao] = process.argv.slice(2);
+if (!pasta) throw new Error("Uso: node scripts/gerar-dados.mjs <pasta do GTFS> [--aceitar-queda]");
 const SAIDA = path.join(import.meta.dirname, "../docs/dados");
+const COMPLEMENTO = path.join(import.meta.dirname, "../complemento");
 const TOLERANCIA = 5; // metros
+const QUEDA_MAXIMA = 0.1; // parte das linhas que pode sumir de uma vez sem parecer arquivo quebrado
 
 const separar = (l) => (l.includes('"')
   ? [...l.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1]?.replaceAll('""', '"') ?? m[2]).trim())
@@ -27,10 +31,7 @@ const segundos = (t) => t.split(":").reduce((s, n) => s * 60 + Number(n), 0);
 const inteiro = (n) => Math.round(n * 1e5);
 
 /* ---------- bairros ---------- */
-const bairros = JSON.parse(fs.readFileSync(arquivoBairros, "utf8")).features.map((f) => ({
-  nome: f.properties.nome.trim(),
-  aneis: f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.flat(),
-}));
+const bairros = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "bairros.json"), "utf8"));
 const dentro = (aneis, { lat, lon }) => {
   let d = false;
   for (const a of aneis) for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
@@ -127,19 +128,11 @@ function montar(v, rota) {
     x[0] = pontas && (i === lista.length - 1 || vezes[n] === 1 && i === 0) ? `${n} (${i ? "chegada" : "saída"})`
       : pontas ? `${n} (${vezes[n] === 1 ? "ida" : "volta"})` : `${n} (${vezes[n]}ª parada)`;
   });
-  let [la, lo] = [0, 0];
-  const tracado = vertices.flatMap((q) => {
-    const [a, b] = [inteiro(q.lat), inteiro(q.lon)];
-    const r = [a - la, b - lo];
-    [la, lo] = [a, b];
-    return r;
-  });
-  return { destino: v.trip_headsign, circular, paradas: lista, tracado };
+  return { destino: v.trip_headsign, circular, paradas: lista, tracado: codificar(vertices.map((q) => [q.lat, q.lon])) };
 }
 
-/* ---------- escrita ---------- */
-fs.rmSync(path.join(SAIDA, "linha"), { recursive: true, force: true });
-fs.mkdirSync(path.join(SAIDA, "linha"), { recursive: true });
+/* ---------- montagem ---------- */
+const arquivos = new Map(); // caminho em docs/dados e conteúdo
 const linhas = [];
 for (const r of rotas) {
   const sentidos = ["0", "1"].map((d) => escolhidas.get(`${r.route_id}|${d}`)).filter(Boolean).map((v) => montar(v, r)).filter(Boolean);
@@ -147,22 +140,38 @@ for (const r of rotas) {
   // LECD é um código provisório: o número que aparece no ônibus vem na descrição.
   const trocado = r.route_short_name.startsWith("LECD") && r.route_desc;
   linhas.push([r.route_id, trocado ? r.route_desc : r.route_short_name, r.route_long_name, trocado ? r.route_short_name : r.route_desc]);
-  fs.writeFileSync(path.join(SAIDA, "linha", `${r.route_id}.json`), JSON.stringify(sentidos));
+  arquivos.set(`linha/${r.route_id}.json`, sentidos);
+}
+const oficiais = linhas.length;
+const anterior = fs.existsSync(path.join(SAIDA, "linhas.json")) ? JSON.parse(fs.readFileSync(path.join(SAIDA, "linhas.json"), "utf8")) : null;
+const antes = anterior ? anterior.oficiais ?? anterior.linhas.length : 300;
+if (oficiais < antes * (1 - QUEDA_MAXIMA) && opcao !== "--aceitar-queda") {
+  throw new Error(`O arquivo novo tem ${oficiais} linhas e o anterior tinha ${antes}. Parece incompleto, então nada foi gravado. Se for isso mesmo, use --aceitar-queda.`);
+}
+
+const { aceitos, dispensados } = juntar(linhas, lerComplementos(COMPLEMENTO));
+for (const c of aceitos) {
+  linhas.push(c.linha);
+  arquivos.set(`linha/${c.linha[0]}.json`, c.sentidos);
 }
 linhas.sort((a, b) => a[1].localeCompare(b[1], "pt", { numeric: true }));
 const [info] = await tudo("feed_info.txt");
 const validoAte = info.feed_end_date.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3");
-const arquivo = fs.statSync(path.join(pasta, "feed_info.txt")).mtime.toISOString().slice(0, 10);
-fs.writeFileSync(path.join(SAIDA, "linhas.json"), JSON.stringify({ arquivo, validoAte, linhas }));
+const arquivo = fs.statSync(path.join(pasta, "feed_info.txt")).mtime.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+arquivos.set("linhas.json", { arquivo, validoAte, oficiais, linhas });
 
 const media = (v) => [v.reduce((s, p) => s + p.lat, 0) / v.length, v.reduce((s, p) => s + p.lon, 0) / v.length].map(inteiro);
 const juntos = Map.groupBy([...paradas.values()], (p) => `${p.nome}|${p.bairro}`);
-const locais = [
+arquivos.set("locais.json", [
   ...bairros.map((b) => [b.nome, "", [...paradas.values()].filter((p) => p.bairro === b.nome)]).filter((x) => x[2].length).map(([n, b, v]) => [n, b, ...media(v)]),
   ...[...juntos.values()].map((v) => [v[0].nome, v[0].bairro || "fora do município", ...media(v)]),
-].sort((a, b) => a[0].localeCompare(b[0], "pt", { numeric: true }));
-fs.writeFileSync(path.join(SAIDA, "locais.json"), JSON.stringify(locais));
+].sort((a, b) => a[0].localeCompare(b[0], "pt", { numeric: true })));
 
-console.log(`${linhas.length} linhas, ${locais.length} locais, arquivo de ${arquivo}, válido até ${validoAte}`);
-console.log(`${avisos.length} avisos`, avisos.slice(0, 15));
-if (linhas.length < 300) throw new Error("Poucas linhas: o GTFS parece incompleto.");
+/* ---------- escrita ---------- */
+fs.rmSync(path.join(SAIDA, "linha"), { recursive: true, force: true });
+fs.mkdirSync(path.join(SAIDA, "linha"), { recursive: true });
+for (const [nome, dados] of arquivos) fs.writeFileSync(path.join(SAIDA, nome), JSON.stringify(dados));
+
+console.log(`${oficiais} linhas da Prefeitura, ${aceitos.length} complementares, arquivo de ${arquivo}, válido até ${validoAte}`);
+if (dispensados.length) console.log("Complementos dispensados, porque a Prefeitura já publica:", dispensados.join(", "));
+if (avisos.length) console.log(`${avisos.length} avisos`, avisos.slice(0, 15));

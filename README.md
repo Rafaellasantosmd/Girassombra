@@ -33,6 +33,7 @@ Não há dependências para instalar nem etapa de build.
 | `docs/mascote/` | O mascote. Os desenhos saem de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
 | `scripts/gerar-dados.mjs` | Gera `docs/dados` a partir do GTFS |
+| `complemento/` | Linhas que faltam no arquivo da Prefeitura |
 | `DESIGN.md` | Regras de cor, letra, mascote e escrita |
 | `testes/` | Testes do cálculo e dos dados |
 
@@ -45,13 +46,16 @@ Para cada segmento do trajeto, compara a direção do ônibus com a direção e 
 
 O cálculo supõe céu aberto: não considera nuvens, prédios, morros, túneis nem atraso.
 
-## Atualizar os dados
+## Dados
 
-1. Baixe e abra o [GTFS da SMTR](https://dados.mobilidade.rio/gtfs/schedule) em uma pasta.
-2. Baixe os [bairros](https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Cartografia/Limites_administrativos/MapServer/4/query?where=1%3D1&outFields=nome&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&f=geojson) como `bairros.geojson`.
-3. Rode `node scripts/gerar-dados.mjs <pasta do GTFS> <bairros.geojson>` e depois `npm test`.
+Toda segunda-feira, uma rotina do GitHub Actions baixa o GTFS da Prefeitura e gera `docs/dados`. Ela só publica se algo mudou e os testes passaram. Se o arquivo vier quebrado ou com mais de 10% das linhas faltando, a rotina falha e o site continua com os dados anteriores.
 
-O arquivo atual é de 03/06/2026 e algumas linhas em circulação não estão nele, como 222, 439 e 463.
+O arquivo atual é de 03/06/2026 e algumas linhas em circulação não estão nele, como 222, 439 e 463. Linhas assim podem entrar por [`complemento/`](complemento/LEIA-ME.md), que a rotina não apaga.
+
+Para gerar no computador, baixe e abra o [GTFS da SMTR](https://dados.mobilidade.rio/gtfs/schedule) em uma pasta e rode:
+
+    node scripts/gerar-dados.mjs <pasta do GTFS>
+    npm test
 
 ## Créditos
 

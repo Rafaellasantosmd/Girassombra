@@ -319,7 +319,8 @@ function lerViagem() {
     if (!sentido) { buscaLinha.erro("Esta linha ainda está carregando. Tente de novo em instantes."); buscaLinha.campo.focus(); return null; }
     const [de, ate] = [Number($("embarque").value), Number($("desembarque").value)];
     const para = sentido.circular ? "circular" : `para ${sentido.destino}`;
-    return { reta: false, pontos: pontosDaLinha(sentido, de, ate), texto: `Linha ${linha.numero} ${para}, de ${sentido.paradas[de].nome} até ${sentido.paradas[ate].nome}` };
+    const ressalva = linha.estimada ? `Esta linha não está no arquivo da Prefeitura. O trajeto foi reconstruído pelo GPS dos ônibus em ${dataBR(linha.estimada)} e pode ter erros.` : "";
+    return { reta: false, ressalva, pontos: pontosDaLinha(sentido, de, ate), texto: `Linha ${linha.numero} ${para}, de ${sentido.paradas[de].nome} até ${sentido.paradas[ate].nome}` };
   }
   for (const [b, t] of [[buscaOrigem, "Escolha de onde você sai."], [buscaDestino, "Escolha para onde você vai."]]) {
     if (!b.escolhido) { b.erro(t); b.campo.focus(); return null; }
@@ -331,7 +332,8 @@ function lerViagem() {
     buscaDestino.campo.focus();
     return null;
   }
-  return { reta: true, curta: metros < 4000, pontos: pontosEmReta(de, para), texto: `De ${de.nome} até ${para.nome}` };
+  const ressalva = metros < 4000 ? "Em viagem curta, as curvas pesam mais e esta estimativa erra mais. Se souber a linha, procure por ela." : "";
+  return { reta: true, ressalva, pontos: pontosEmReta(de, para), texto: `De ${de.nome} até ${para.nome}` };
 }
 
 function enviar(ev) {
@@ -349,8 +351,8 @@ function enviar(ev) {
   guardar();
   const [dia, hora] = local.split("T");
   $("resumo-viagem").textContent = `${viagem.texto}, em ${dataBR(dia)} às ${hora}.`;
-  $("ressalva").hidden = !viagem.curta;
-  $("ressalva").textContent = viagem.curta ? "Em viagem curta, as curvas pesam mais e esta estimativa erra mais. Se souber a linha, procure por ela." : "";
+  $("ressalva").hidden = !viagem.ressalva;
+  $("ressalva").textContent = viagem.ressalva;
   mostrarResultado(r, viagem.reta);
   document.dispatchEvent(new CustomEvent("girassombra:resultado", { detail: { lado: r.lado, viagem: viagemAtual(), texto: viagem.texto } }));
   mudarTela(true);
@@ -373,7 +375,7 @@ try {
   linhas = d.linhas;
   buscaLinha.carregar(linhas);
   const vencido = agoraNoRio().slice(0, 10) > d.validoAte;
-  $("data-dados").textContent = `Arquivo de ${dataBR(d.arquivo)}${vencido ? `, válido até ${dataBR(d.validoAte)}: alguma linha pode ter mudado` : ""}.`;
+  $("data-dados").textContent = `Dados das linhas de ${dataBR(d.arquivo)}, o arquivo mais recente que a Prefeitura publicou${vencido ? `. O prazo dele acabou em ${dataBR(d.validoAte)}, então alguma linha pode ter mudado` : ""}.`;
   await restaurar();
 } catch (e) {
   console.error(e);

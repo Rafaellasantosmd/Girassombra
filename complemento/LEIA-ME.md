@@ -1,0 +1,26 @@
+# Linhas complementares
+
+Linhas em circulação que não estão no GTFS da Prefeitura. Um arquivo por linha, `<id>.json`. O gerador junta estas linhas às oficiais a cada atualização e nunca apaga esta pasta. Se a Prefeitura passar a publicar uma linha com o mesmo número, vale a dela.
+
+```json
+{
+  "id": "GPS222",
+  "numero": "222",
+  "nome": "Origem - Destino",
+  "outro": "",
+  "data": "2026-12-30",
+  "sentidos": [{
+    "destino": "Destino",
+    "circular": false,
+    "tracado": [[-22.90, -43.20], [-22.91, -43.21]],
+    "paradas": [["Nome do ponto", 0, 0], ["Outro ponto", 1, 300]]
+  }]
+}
+```
+
+- `data`: dia em que o trajeto foi reconstruído. Aparece no site junto da resposta.
+- `tracado`: latitude e longitude, na ordem da viagem.
+- `paradas`: nome, posição no `tracado` (a partir de 0) e segundos desde a primeira parada, sempre crescentes. Inclua no `tracado` um vértice para cada parada.
+- Nomes repetidos devem ser diferenciados, como em "Praça X (ida)" e "Praça X (volta)".
+
+Para conferir e publicar, envie o arquivo para a branch `main`: a rotina do GitHub gera os dados. Um arquivo inválido faz a rotina falhar, e o site continua com os dados anteriores.

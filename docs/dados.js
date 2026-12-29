@@ -5,7 +5,7 @@ import { distancia } from "./calculo.js";
 /**
  * @typedef {import("./calculo.js").Lugar} Lugar
  * @typedef {import("./calculo.js").Ponto} Ponto
- * @typedef {{id:string, numero:string, nome:string, outro:string}} Linha
+ * @typedef {{id:string, numero:string, nome:string, outro:string, estimada:string}} Linha  estimada é a data, se o trajeto veio do GPS
  * @typedef {{nome:string, vertice:number, t:number}} Parada  vertice é a posição da parada no traçado
  * @typedef {{destino:string, circular:boolean, paradas:Parada[], tracado:Lugar[]}} Sentido
  * @typedef {Lugar & {nome:string, bairro:string}} Local
@@ -26,7 +26,7 @@ async function ler(arquivo) {
 /** @returns {Promise<{arquivo:string, validoAte:string, linhas:Linha[]}>} */
 export async function lerLinhas() {
   const d = await ler("linhas.json");
-  return { ...d, linhas: d.linhas.map((/** @type {string[]} */ [id, numero, nome, outro]) => ({ id, numero, nome, outro })) };
+  return { ...d, linhas: d.linhas.map((/** @type {string[]} */ [id, numero, nome, outro, estimada = ""]) => ({ id, numero, nome, outro, estimada })) };
 }
 
 /** @returns {Promise<Local[]>} */

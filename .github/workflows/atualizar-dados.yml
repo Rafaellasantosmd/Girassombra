@@ -1,0 +1,66 @@
+# Busca as linhas da Prefeitura toda segunda-feira e publica só se algo mudou e os testes passaram.
+# Se o arquivo não vier, vier quebrado ou com linhas demais faltando, esta rotina falha e o site fica como estava.
+name: Atualizar dados das linhas
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # segunda-feira, 6h17 no Rio
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["complemento/**", "scripts/**", ".github/workflows/atualizar-dados.yml"]
+
+permissions:
+  contents: write # gravar os dados novos
+  pages: write # publicar o site depois disso
+  actions: write # manter a rotina ligada
+
+concurrency:
+  group: dados
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: America/Sao_Paulo
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # O GitHub desliga rotinas de repositórios parados há 60 dias. Pedir para ligar de novo evita isso.
+      - name: Manter a rotina ligada
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/atualizar-dados.yml/enable"
+
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Baixar o arquivo da Prefeitura
+        run: |
+          curl --fail --silent --show-error --location --retry 4 --retry-all-errors --retry-delay 20 --max-time 180 \
+            --output "$RUNNER_TEMP/gtfs.zip" https://dados.mobilidade.rio/gtfs/schedule
+          unzip -q "$RUNNER_TEMP/gtfs.zip" -d "$RUNNER_TEMP/gtfs"
+
+      - name: Gerar os dados
+        run: node scripts/gerar-dados.mjs "$RUNNER_TEMP/gtfs"
+
+      - name: Testar
+        run: npm test
+
+      - name: Publicar se mudou
+        run: |
+          git add docs/dados
+          if git diff --cached --quiet; then
+            echo "Nada mudou desde a última atualização." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --message "Atualiza os dados das linhas"
+          git pull --quiet --rebase
+          git push --quiet
+          # Um envio feito pela própria rotina não publica o site sozinho, então pede a publicação.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          echo "Dados novos publicados." >> "$GITHUB_STEP_SUMMARY"
