@@ -47,12 +47,14 @@ function quando(t) {
   return hoje >= agora ? hoje : `${agoraNoRio(864e5).slice(0, 10)}T${t.hora}`;
 }
 
-async function responder(t, caixa) {
+async function responder(t, caixa, resumo) {
   let lado = "", frase;
   try {
     const m = await carregarViagem(t.viagem, t), local = quando(t);
     if (m) {
       lado = calcularViagem(m.pontos, noRio(local)).lado;
+      // O nome do destino pode ter sido corrigido nos dados depois que a viagem foi guardada.
+      t.resumo = resumo.textContent = texto(m.texto, 160);
       frase = `${LADOS[lado]} ${t.hora ? `às ${t.hora}` : "agora"}`;
     } else frase = "Mudou nos dados, escolha de novo";
   } catch { frase = "Sem internet para calcular"; }
@@ -70,11 +72,12 @@ async function abrir(t) {
 
 function cartao(t, editavel) {
   const resposta = criar("span", { class: "resposta-curta" }, "Calculando…");
-  const partes = editavel ? [criar("b", {}, t.nome), criar("small", {}, t.resumo), resposta] : [criar("b", {}, t.nome), resposta];
+  const resumo = criar("small", {}, t.resumo);
+  const partes = editavel ? [criar("b", {}, t.nome), resumo, resposta] : [criar("b", {}, t.nome), resposta];
   const b = botao({ class: "ir" }, () => abrir(t), comDesenho(desenharIcone(t.icone), "ladrilho"), criar("span", {}, ...partes));
   b.firstChild.style.background = CORES_VIAGEM[t.cor][1];
   b.firstChild.style.color = ["amarelo", "laranja", "rosa"].includes(t.cor) ? "#12181f" : "#ffffff";
-  responder(t, resposta);
+  responder(t, resposta, resumo);
   return criar("li", {}, b, ...(editavel ? [botao({ class: "editar", id: `editar-${t.id}`, "aria-label": `Editar ${t.nome}` }, () => abrirFicha(t), "Editar")] : []));
 }
 function listar() {

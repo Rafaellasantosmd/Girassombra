@@ -5,7 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { distancia } from "../docs/calculo.js";
+import { abrirSentido } from "../docs/dados.js";
 import { codificar, juntar, lerComplementos } from "./complemento.mjs";
+import { conferirDestinos } from "./destinos.mjs";
 
 const [pasta, opcao] = process.argv.slice(2);
 if (!pasta) throw new Error("Uso: node scripts/gerar-dados.mjs <pasta do GTFS> [--aceitar-queda]");
@@ -157,6 +159,20 @@ for (const c of aceitos) {
   linhas.push(c.linha);
   arquivos.set(`linha/${c.linha[0]}.json`, c.sentidos);
 }
+const destinos = [];
+// Vale também para as linhas que vêm do mapa, porque ele repete o erro.
+for (const [id, numero] of linhas) {
+  const sentidos = arquivos.get(`linha/${id}.json`);
+  const estado = conferirDestinos(sentidos.map((s) => {
+    const { tracado } = abrirSentido(s);
+    const ponta = (i) => ({ nome: s.paradas.at(i)[0], bairro: bairros.find((b) => dentro(b.aneis, tracado.at(i)))?.nome ?? "" });
+    return { destino: s.destino, circular: s.circular, inicio: ponta(0), fim: ponta(-1) };
+  }));
+  if (estado === "certo") continue;
+  const quais = sentidos.map((s) => `"${s.destino}" vai de ${s.paradas[0][0]} até ${s.paradas.at(-1)[0]}`).join("; ");
+  if (estado === "trocado") [sentidos[0].destino, sentidos[1].destino] = [sentidos[1].destino, sentidos[0].destino];
+  destinos.push(`${numero}: ${estado === "trocado" ? "destinos trocados na origem, corrigidos aqui" : "destino parece ao contrário, confira"} (${quais})`);
+}
 linhas.sort((a, b) => a[1].localeCompare(b[1], "pt", { numeric: true }));
 const [info] = await tudo("feed_info.txt");
 const validoAte = info.feed_end_date.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3");
@@ -176,4 +192,5 @@ for (const [nome, dados] of arquivos) fs.writeFileSync(path.join(SAIDA, nome), J
 
 console.log(`${oficiais} linhas da Prefeitura, ${aceitos.length} complementares, arquivo de ${arquivo}, válido até ${validoAte}`);
 if (dispensados.length) console.log("Complementos dispensados, porque a Prefeitura já publica:", dispensados.join(", "));
+if (destinos.length) console.log(`Destinos:\n${destinos.join("\n")}`);
 if (avisos.length) console.log(`${avisos.length} avisos`, avisos.slice(0, 15));
