@@ -96,3 +96,48 @@ export function pontosEmReta(de, para) {
     t: segundos * i / partes,
   }));
 }
+
+/** Lugar de uma parada. @param {Sentido} s @param {number} i @returns {Lugar} */
+export const lugarDaParada = (s, i) => s.tracado[s.paradas[i].vertice];
+
+/** Parada mais perto de um lugar, entre as possíveis. @param {Sentido} s @param {number[]} indices @param {Lugar} lugar @returns {{i:number, metros:number}|null} */
+export function paradaMaisPerto(s, indices, lugar) {
+  return indices.map((i) => ({ i, metros: distancia(lugarDaParada(s, i), lugar) }))
+    .reduce((/** @type {{i:number, metros:number}|null} */ a, b) => (!a || b.metros < a.metros ? b : a), null);
+}
+
+/** Paradas da viagem com o tempo desde o embarque. @param {Sentido} s @param {number} de @param {number} ate @returns {{nome:string, t:number}[]} */
+export function paradasDaViagem(s, de, ate) {
+  const trecho = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ soma) => s.paradas.slice(a, b + 1).map((p) => ({ nome: p.nome, t: p.t - s.paradas[a].t + soma }));
+  if (ate > de) return trecho(de, ate, 0);
+  const inicio = trecho(de, s.paradas.length - 1, 0);
+  return [...inicio, ...trecho(0, ate, inicio[inicio.length - 1].t).slice(1)];
+}
+
+/** Até onde a pessoa aceita andar para pegar a volta, em metros. */
+const PERTO_DA_VOLTA = 600;
+/**
+ * Viagem de volta: sobe perto de onde desceu e desce perto de onde subiu, na opção mais rápida.
+ * @param {Sentido[]} sentidos @param {number} sentido @param {number} de @param {number} ate
+ * @returns {{sentido:number, de:number, ate:number}|null} null se a linha não volta por perto
+ */
+export function viagemDeVolta(sentidos, sentido, de, ate) {
+  const [origem, destino] = [lugarDaParada(sentidos[sentido], de), lugarDaParada(sentidos[sentido], ate)];
+  if (distancia(origem, destino) < PERTO_DA_VOLTA) return null;
+  let melhor = null, menor = Infinity;
+  sentidos.forEach((s, k) => {
+    const perto = (/** @type {Lugar} */ l) => s.paradas.map((_, i) => ({ i, metros: distancia(lugarDaParada(s, i), l) })).filter((p) => p.metros <= PERTO_DA_VOLTA);
+    const chegadas = perto(origem);
+    for (const a of perto(destino)) {
+      const possiveis = desembarques(s, a.i);
+      for (const b of chegadas) {
+        if (!possiveis.includes(b.i)) continue;
+        const total = s.paradas[s.paradas.length - 1].t - s.paradas[0].t;
+        const viagem = s.paradas[b.i].t - s.paradas[a.i].t + (b.i > a.i ? 0 : total);
+        const custo = viagem + (a.metros + b.metros) * 2; // andar custa mais que ficar sentado
+        if (custo < menor) { menor = custo; melhor = { sentido: k, de: a.i, ate: b.i }; }
+      }
+    }
+  });
+  return melhor;
+}

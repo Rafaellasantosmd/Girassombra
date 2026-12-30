@@ -6,10 +6,13 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 
 ## O que faz
 
-- **Pela linha:** 494 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce.
+- **Pela linha:** 494 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce. Dá para achar o ponto pelo nome ou pela localização.
 - **De onde para onde:** estimativa em linha reta, para quando a linha não está nos dados.
-- **Do meu jeito:** cores, ônibus, letreiro, letra, tamanho do texto e ordem das telas. Fica guardado só no aparelho.
-- **Minhas viagens:** guarda viagens e responde com um toque.
+- **Em outra hora:** o lado em cada hora do dia, até quando a resposta vale e se ela muda na outra época do ano.
+- **Volta e link:** calcula a viagem de volta com um toque e compartilha a resposta pronta.
+- **Minhas viagens:** guarda viagens e mostra o lado de cada uma sem precisar abrir.
+- **Ajustes:** aparência, leitura e movimento, preferências, instalação e o que está guardado. Fica só no aparelho.
+- **No celular:** dá para instalar na tela inicial. Depois da primeira visita, o cálculo funciona sem internet.
 - **Mapa:** mostra em que parte do caminho o sol bate em cada lado. A mesma informação aparece em texto.
 
 ## Abrir no computador
@@ -25,11 +28,12 @@ Não há dependências para instalar nem etapa de build.
 | Caminho | O que tem |
 | --- | --- |
 | `docs/` | O site publicado. O nome é exigência do GitHub Pages |
-| `docs/calculo.js` | Posição do sol e lado do ônibus. Só contas |
-| `docs/dados.js` | Leitura dos dados e montagem da viagem |
-| `docs/mapa.js` | Mapa, com MapLibre e OpenFreeMap |
-| `docs/app.js` | Formulário e resultado |
-| `docs/visual.js`, `temas.js`, `cena.js`, `icones.js` | Personalização, cores com contraste garantido e desenhos |
+| `docs/calculo.js`, `horarios.js` | Posição do sol, lado do ônibus e resposta em outras horas. Só contas |
+| `docs/dados.js`, `viagem.js`, `link.js` | Leitura dos dados, montagem da viagem e viagem escrita no endereço |
+| `docs/app.js`, `mapa.js`, `clima.js` | Busca, resultado, mapa e previsão de nuvens |
+| `docs/telas.js`, `base.js` | Navegação entre telas e peças usadas por todas |
+| `docs/ajustes.js`, `preferencias.js`, `temas.js`, `cena.js`, `icones.js` | Ajustes, cores com contraste garantido e desenhos |
+| `docs/viagens.js`, `instalar.js`, `sw.js` | Viagens guardadas, instalação e uso sem internet |
 | `docs/mascote/` | O mascote. Os desenhos saem de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
 | `scripts/gerar-dados.mjs` | Gera `docs/dados` a partir do GTFS |
@@ -39,12 +43,15 @@ Não há dependências para instalar nem etapa de build.
 
     npm test        # testes
     npm run tipos   # confere os tipos escritos nos comentários
+    npm run versao  # rode depois de mexer em docs/, fora docs/dados
+
+Quem já visitou o site tem uma cópia dele no aparelho. `npm run versao` marca a versão nova em `docs/sw.js`, e é isso que faz essa cópia ser trocada. Se esquecer, o teste falha e avisa. Arquivo novo em `docs/` precisa entrar na lista `ARQUIVOS` de `sw.js`.
 
 ## Como decide o lado
 
 Para cada segmento do trajeto, compara a direção do ônibus com a direção e a altura do sol na hora em que ele passa ali, pelo horário programado. Soma o tempo de sol em cada lado e recomenda o que tem menos. Se a diferença for menor que 10 pontos percentuais, responde "tanto faz".
 
-O cálculo supõe céu aberto: não considera nuvens, prédios, morros, túneis nem atraso.
+O cálculo supõe céu aberto: não considera prédios, morros, túneis nem atraso. Quando a previsão é de céu fechado, o site avisa à parte e não muda a resposta.
 
 ## Dados
 
@@ -61,6 +68,7 @@ Para gerar no computador, baixe e abra o [GTFS da SMTR](https://dados.mobilidade
 
 - Linhas, pontos e trajetos: SMTR, Prefeitura do Rio, [data.rio](https://www.data.rio) (CC BY 4.0), simplificados.
 - Bairros: Instituto Pereira Passos, Prefeitura do Rio.
+- Previsão de nuvens: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Mapa: [OpenFreeMap](https://openfreemap.org), OpenMapTiles e OpenStreetMap.
 
 ## Licença

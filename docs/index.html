@@ -4,206 +4,303 @@
 <meta charset="utf-8">
 <title>Girassombra</title>
 <meta name="description" content="Veja de que lado do ônibus sentar para pegar menos sol, pela linha, pelo trecho e pelo horário. Rio de Janeiro.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffd12e">
+<meta name="apple-mobile-web-app-title" content="Girassombra">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="mascote/cabeca.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="mascote/icone-192.png">
 <meta property="og:title" content="Girassombra">
 <meta property="og:description" content="De que lado do ônibus sentar para pegar menos sol.">
 <meta property="og:image" content="https://rafaellasantosmd.github.io/Girassombra/mascote/cartao.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Grandstander:wght@700&family=Lilita+One&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Grandstander:wght@700&family=Lilita+One&display=swap">
 <link rel="stylesheet" href="estilo.css">
-<script>/* aplica o tema guardado antes de desenhar a página, para não piscar */try{const c=localStorage.getItem("girassombra:visual:css");if(c)document.head.append(Object.assign(document.createElement("style"),{id:"tema-salvo",textContent:c}))}catch{}</script>
+<script>/* aplica o tema guardado antes de desenhar a página, para não piscar */try{const c=localStorage.getItem("girassombra:visual:css");if(c)document.head.append(Object.assign(document.createElement("style"),{id:"tema-salvo",textContent:c}));const v=JSON.parse(localStorage.getItem("girassombra:visual"));if(v&&v.movimento===false)document.documentElement.setAttribute("data-parado","")}catch{}</script>
 </head>
-<body>
+<body data-tela="buscar">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
-<header class="aviso"><p><strong>Versão de teste.</strong> O cálculo é real, mas ainda não foi conferido na rua.</p></header>
+<nav class="abas" aria-label="Telas">
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>Buscar</a>
+  <a href="#viagens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>Viagens</a>
+  <a href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M19 7h1M4 17h1M12 17h8"/><circle cx="15.5" cy="7" r="3"/><circle cx="8.5" cy="17" r="3"/></svg>Ajustes</a>
+</nav>
 
 <main id="conteudo" tabindex="-1">
-  <div class="barra-topo"><div class="miolo">
-    <p class="marca"><img src="mascote/cabeca.svg" alt="" width="44" height="44">Girassombra</p>
-    <button type="button" id="abrir-visual" class="jeito"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="8" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>Do meu jeito</button>
-  </div></div>
-  <p id="aviso-visual" class="recado" role="status"></p>
-
-  <section id="tela-busca" aria-labelledby="titulo-busca">
+  <section id="tela-buscar" aria-labelledby="titulo-buscar">
     <div class="topo abertura">
+      <p class="aviso"><strong>Versão de teste:</strong> falta conferir na rua.</p>
       <div class="cena" data-livre="0.46"></div>
       <div class="miolo">
-        <h1 id="titulo-busca" tabindex="-1">De que lado eu sento?</h1>
-        <p>Diga qual ônibus você vai pegar e veja o lado com menos sol.</p>
+        <p class="marca"><img src="mascote/cabeca.svg" alt="" width="40" height="40">Girassombra</p>
+        <h1 id="titulo-buscar" tabindex="-1">De que lado eu sento?</h1>
+        <p class="chamada">Diga o ônibus e veja o lado com menos sol.</p>
       </div>
     </div>
+    <div class="painel">
+      <section id="atalhos" class="miolo" aria-labelledby="titulo-atalhos" hidden>
+        <h2 id="titulo-atalhos" class="so-leitor">Atalhos das suas viagens</h2>
+        <ul id="lista-atalhos" class="faixa"></ul>
+      </section>
 
-    <section id="minhas-viagens" class="miolo" aria-labelledby="titulo-viagens" hidden>
-      <h2 id="titulo-viagens">Minhas viagens</h2>
-      <ul id="lista-viagens"></ul>
-    </section>
-    <div class="miolo"><button type="button" id="voltar-viagem" class="secundario" hidden>Trazer a viagem de volta</button></div>
+      <form id="viagem" class="miolo" novalidate>
+        <fieldset class="segmentos">
+          <legend class="so-leitor">Como você quer procurar</legend>
+          <label><input type="radio" name="modo" id="modo-linha" value="linha" checked><span>Pela linha</span></label>
+          <label><input type="radio" name="modo" id="modo-reta" value="reta"><span>De onde para onde</span></label>
+        </fieldset>
 
-    <form id="viagem" class="miolo" novalidate>
-      <fieldset class="opcoes campo">
-        <legend>Como você quer procurar</legend>
-        <div class="lado-a-lado">
-          <label class="opcao"><input type="radio" name="modo" id="modo-linha" value="linha" checked><span>Pela linha</span></label>
-          <label class="opcao"><input type="radio" name="modo" id="modo-reta" value="reta"><span>De onde para onde</span></label>
-        </div>
-      </fieldset>
-
-      <div id="bloco-linha">
-        <div class="campo" id="campo-linha">
-          <label for="busca-linha">Linha do ônibus</label>
-          <p class="dica" id="dica-linha">Digite o número ou o nome, como 513 ou Urca.</p>
-          <input id="busca-linha" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="dica-linha erro-linha">
-          <p id="contagem-linha" class="contagem" role="status"></p>
-          <fieldset class="opcoes">
-            <legend class="so-leitor">Escolha a linha</legend>
-            <div id="lista-linha"></div>
-          </fieldset>
-          <p class="erro" id="erro-linha" hidden></p>
-        </div>
-        <div id="resto" hidden>
-          <fieldset class="opcoes campo" id="grupo-sentido">
-            <legend>Para onde o ônibus vai</legend>
-            <div id="lista-sentidos"></div>
-          </fieldset>
-          <p class="dica" id="aviso-circular" hidden>Esta linha é circular. Confira se o ponto é o da ida ou o da volta.</p>
-          <div class="campo dupla">
-            <div>
-              <label for="embarque">Onde você sobe</label>
-              <select id="embarque"></select>
+        <div id="bloco-linha">
+          <div class="campo">
+            <div id="procurar-linha">
+              <label for="busca-linha">Linha do ônibus</label>
+              <input id="busca-linha" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="Número ou nome: 513, Urca" aria-describedby="erro-linha">
+              <p id="contagem-linha" class="contagem" role="status"></p>
+              <ul id="lista-linha" class="achados"></ul>
+              <div id="recentes" class="recentes" hidden><p id="titulo-recentes">Últimas</p><ul id="lista-recentes" aria-labelledby="titulo-recentes"></ul></div>
             </div>
-            <div>
-              <label for="desembarque">Onde você desce</label>
-              <select id="desembarque"></select>
+            <div id="escolhido-linha" class="escolhido" hidden></div>
+            <p class="erro" id="erro-linha" role="alert" hidden></p>
+          </div>
+          <div id="carregando-linha" class="esqueleto" hidden><span class="so-leitor">Carregando a linha…</span></div>
+          <div id="resto" hidden>
+            <fieldset class="opcoes campo" id="grupo-sentido">
+              <legend>Para onde o ônibus vai</legend>
+              <div id="lista-sentidos" class="lado-a-lado"></div>
+            </fieldset>
+            <div class="campo">
+              <p class="dica" id="aviso-circular" hidden>Esta linha é circular. Confira se o ponto é o da ida ou o da volta.</p>
+              <div class="trajeto">
+                <button type="button" id="embarque" aria-haspopup="dialog"><small>Você sobe em</small><b id="embarque-nome"></b></button>
+                <button type="button" id="desembarque" aria-haspopup="dialog"><small>Você desce em</small><b id="desembarque-nome"></b></button>
+              </div>
+              <p class="dica" id="dica-pontos">Agora está a linha inteira. Com os seus pontos, a resposta fica mais certa.</p>
             </div>
           </div>
         </div>
-      </div>
 
-      <div id="bloco-reta" hidden>
-        <p class="dica">Serve para qualquer ônibus. É uma estimativa pela direção geral da viagem, sem o caminho exato.</p>
-        <div class="campo" id="campo-origem">
-          <label for="busca-origem">De onde você sai</label>
-          <p class="dica" id="dica-origem">Digite um bairro ou o nome de um ponto.</p>
-          <button class="secundario" type="button" id="onde-estou">Usar onde estou agora</button>
-          <input id="busca-origem" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="dica-origem erro-origem">
-          <p id="contagem-origem" class="contagem" role="status"></p>
-          <fieldset class="opcoes">
-            <legend class="so-leitor">Escolha o lugar de saída</legend>
-            <div id="lista-origem"></div>
-          </fieldset>
-          <p class="erro" id="erro-origem" hidden></p>
+        <div id="bloco-reta" hidden>
+          <p class="dica">Serve para qualquer ônibus. É uma estimativa pela direção geral, sem o caminho exato.</p>
+          <div class="campo">
+            <div id="procurar-origem">
+              <label for="busca-origem">De onde você sai</label>
+              <input id="busca-origem" type="search" autocomplete="off" enterkeyhint="search" placeholder="Bairro ou nome do ponto" aria-describedby="erro-origem">
+              <button class="secundario" type="button" id="onde-estou"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Usar onde estou agora</button>
+              <p id="contagem-origem" class="contagem" role="status"></p>
+              <ul id="lista-origem" class="achados"></ul>
+            </div>
+            <div id="escolhido-origem" class="escolhido" hidden></div>
+            <p class="erro" id="erro-origem" role="alert" hidden></p>
+          </div>
+          <button type="button" id="inverter" class="inverter" aria-label="Inverter saída e chegada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 15.5 8 19.5l4-4M16 20V5M12 8.5 16 4.5l4 4"/></svg></button>
+          <div class="campo">
+            <div id="procurar-destino">
+              <label for="busca-destino">Para onde você vai</label>
+              <input id="busca-destino" type="search" autocomplete="off" enterkeyhint="search" placeholder="Bairro ou nome do ponto" aria-describedby="erro-destino">
+              <p id="contagem-destino" class="contagem" role="status"></p>
+              <ul id="lista-destino" class="achados"></ul>
+            </div>
+            <div id="escolhido-destino" class="escolhido" hidden></div>
+            <p class="erro" id="erro-destino" role="alert" hidden></p>
+          </div>
         </div>
-        <div class="campo" id="campo-destino">
-          <label for="busca-destino">Para onde você vai</label>
-          <p class="dica" id="dica-destino">Digite um bairro ou o nome de um ponto.</p>
-          <input id="busca-destino" type="search" autocomplete="off" enterkeyhint="search" aria-describedby="dica-destino erro-destino">
-          <p id="contagem-destino" class="contagem" role="status"></p>
-          <fieldset class="opcoes">
-            <legend class="so-leitor">Escolha o lugar de chegada</legend>
-            <div id="lista-destino"></div>
-          </fieldset>
-          <p class="erro" id="erro-destino" hidden></p>
-        </div>
-      </div>
 
-        <fieldset class="opcoes campo">
+        <fieldset class="campo">
           <legend>Quando</legend>
-          <div class="lado-a-lado">
-            <label class="opcao"><input type="radio" name="quando" id="quando-agora" value="agora" checked><span>Agora</span></label>
-            <label class="opcao"><input type="radio" name="quando" id="quando-outro" value="outro"><span>Outro horário</span></label>
+          <div class="segmentos">
+            <label><input type="radio" name="quando" id="quando-agora" value="agora" checked><span>Agora</span></label>
+            <label><input type="radio" name="quando" id="quando-outro" value="outro"><span>Outro horário</span></label>
           </div>
           <div id="caixa-hora" hidden>
             <label for="hora">Dia e hora, no horário do Rio</label>
             <input type="datetime-local" id="hora" aria-describedby="erro-hora">
-            <p class="erro" id="erro-hora" hidden></p>
+            <p class="erro" id="erro-hora" role="alert" hidden></p>
           </div>
         </fieldset>
 
-      <button class="principal" type="submit">Ver o melhor lado</button>
-    </form>
+        <div class="base-fixa"><button class="principal" type="submit">Ver o melhor lado</button></div>
+      </form>
+    </div>
   </section>
 
   <section id="tela-resultado" aria-labelledby="resposta" hidden>
     <div class="topo resposta-topo">
-      <div class="miolo resultado-grade">
-        <div>
-          <p class="etiqueta" id="etiqueta-reta">Estimativa pela direção geral</p>
-          <h1 id="resposta" tabindex="-1"></h1>
-          <p id="explica"></p>
-          <p id="resumo-viagem" class="viagem"></p>
-          <p id="ressalva" class="viagem" hidden></p>
-        </div>
-        <div>
-          <div id="onibus"></div>
-          <div id="fala" class="fala" aria-hidden="true"><img id="fala-flor" src="mascote/ola.svg" alt="" width="138" height="150"><p id="fala-texto"></p></div>
+      <div class="miolo">
+        <a class="voltar" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Mudar a viagem</a>
+        <div class="resultado-grade">
+          <div>
+            <p class="etiqueta" id="etiqueta-reta" hidden>Estimativa pela direção geral</p>
+            <h1 id="resposta" tabindex="-1"></h1>
+            <p id="explica"></p>
+          </div>
+          <div class="so-pronto">
+            <div id="onibus"></div>
+            <div id="fala" class="fala" aria-hidden="true"><img id="fala-flor" src="mascote/ola.svg" alt="" width="138" height="150"><p id="fala-texto"></p></div>
+          </div>
         </div>
       </div>
     </div>
-    <div class="miolo guardar">
-      <button class="secundario" type="button" id="guardar-viagem">Guardar esta viagem</button>
-      <p id="guardada"></p>
-    </div>
-    <div id="blocos">
-      <section class="miolo" id="bloco-barras" aria-labelledby="titulo-barras">
-        <h2 id="titulo-barras">Sol em cada lado</h2>
-        <div id="barras"></div>
-      </section>
-      <section class="miolo" id="bloco-trechos" aria-labelledby="titulo-trechos">
-        <h2 id="titulo-trechos">Ao longo da viagem</h2>
-        <ol id="trechos"></ol>
-      </section>
-      <section class="miolo" id="bloco-mapa" aria-labelledby="titulo-mapa">
-        <h2 id="titulo-mapa">No mapa</h2>
-        <p id="legenda-mapa"></p>
-        <ul id="cores" class="cores" aria-hidden="true"></ul>
-        <div id="mapa"></div>
-        <p id="erro-mapa" class="dica" role="status"></p>
-      </section>
-    </div>
-    <div class="miolo rodape-resultado">
-      <button class="principal" type="button" id="voltar">Mudar a viagem</button>
+    <div class="painel so-pronto">
+      <p id="anuncio" class="so-leitor" role="status"></p>
+      <div class="miolo">
+        <div class="acoes">
+          <button type="button" id="compartilhar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4M5 11v9h14v-9"/></svg>Compartilhar</button>
+          <button type="button" id="guardar-viagem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg><span id="guardar-texto">Guardar</span></button>
+          <button type="button" id="ver-volta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12a4.5 4.5 0 0 1 0 9H7M8 4 4 8l4 4"/></svg>Ver a volta</button>
+        </div>
+        <p id="nota-local" class="dica" hidden>Para guardar ou compartilhar, escolha um bairro ou ponto no lugar da sua localização.</p>
+        <div class="resumo">
+          <p id="resumo-titulo"></p>
+          <p class="de-ate"><span><span class="so-leitor">De </span><span id="resumo-de"></span></span><span><span class="so-leitor">até </span><span id="resumo-ate"></span></span></p>
+          <p id="ressalva" hidden></p>
+          <p id="nuvens" hidden><span></span><a href="https://open-meteo.com">Previsão: Open-Meteo</a></p>
+        </div>
+      </div>
+      <div id="blocos">
+        <section class="miolo" id="bloco-horarios" aria-labelledby="titulo-horarios">
+          <h2 id="titulo-horarios">Em outra hora</h2>
+          <p id="validade"></p>
+          <p id="epoca"></p>
+          <p id="dia-tabela" class="dica"></p>
+          <ul id="horarios" class="faixa"></ul>
+        </section>
+        <section class="miolo" id="bloco-barras" aria-labelledby="titulo-barras">
+          <h2 id="titulo-barras">Sol em cada lado</h2>
+          <div id="barras"></div>
+        </section>
+        <section class="miolo" id="bloco-trechos" aria-labelledby="titulo-trechos">
+          <h2 id="titulo-trechos">Ao longo da viagem</h2>
+          <ol id="trechos"></ol>
+        </section>
+        <section class="miolo" id="bloco-mapa" aria-labelledby="titulo-mapa">
+          <h2 id="titulo-mapa">No mapa</h2>
+          <p id="legenda-mapa"></p>
+          <ul id="cores" class="cores" aria-hidden="true"></ul>
+          <div id="mapa"></div>
+          <p id="erro-mapa" class="dica" role="status"></p>
+        </section>
+      </div>
     </div>
   </section>
 
-  <section id="tela-visual" aria-labelledby="titulo-visual" hidden>
-    <div class="topo previa">
-      <div class="cena"></div>
-      <div class="miolo botoes">
-        <button type="button" id="desfazer" disabled>Desfazer</button>
-        <button type="button" id="surpresa">Sortear</button>
-        <button type="button" id="fechar-visual" class="pronto">Pronto</button>
+  <section id="tela-viagens" aria-labelledby="titulo-viagens" hidden>
+    <div class="topo cabeca"><div class="miolo"><h1 id="titulo-viagens" tabindex="-1">Minhas viagens</h1></div></div>
+    <div class="painel"><div class="miolo">
+      <ul id="lista-viagens"></ul>
+      <div id="sem-viagens" class="vazio">
+        <img src="mascote/duvida.svg" alt="" width="150" height="163">
+        <p>Guarde uma viagem na tela da resposta e ela aparece aqui, já com o lado de agora.</p>
+        <a class="principal" href="#">Procurar um ônibus</a>
       </div>
+    </div></div>
+  </section>
+
+  <section id="tela-ajustes" aria-labelledby="titulo-ajustes" hidden>
+    <div class="topo cabeca"><div class="miolo"><h1 id="titulo-ajustes" tabindex="-1">Ajustes</h1></div></div>
+    <div class="painel"><div class="miolo">
+      <a class="convite" href="#ajustes/aparencia"><span class="cena"></span><span class="convite-texto"><b>Deixe do seu jeito</b><small id="resumo-aparencia"></small></span></a>
+      <ul class="menu">
+        <li><a href="#ajustes/leitura"><b>Leitura e movimento</b><small id="resumo-leitura"></small></a></li>
+        <li><a href="#ajustes/preferencias"><b>Preferências</b><small id="resumo-preferencias"></small></a></li>
+        <li><a href="#ajustes/instalar"><b>Instalar e usar sem internet</b><small id="resumo-instalar"></small></a></li>
+        <li><a href="#ajustes/guardados"><b>O que está guardado</b><small>Levar para outro aparelho ou apagar</small></a></li>
+        <li><a href="#ajustes/sobre"><b>Sobre</b><small>Como calcula, dados e privacidade</small></a></li>
+      </ul>
+      <p id="sem-memoria" class="erro" hidden>Este navegador não deixa guardar. O que você mudar vale só até fechar.</p>
+    </div></div>
+  </section>
+
+  <section id="tela-aparencia" aria-labelledby="titulo-aparencia" hidden>
+    <div class="topo previa">
+      <div class="miolo previa-topo"><a class="voltar" href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Ajustes</a>
+        <button type="button" id="desfazer" disabled>Desfazer</button><button type="button" id="sortear">Sortear</button></div>
+      <h1 id="titulo-aparencia" class="so-leitor" tabindex="-1">Deixe do seu jeito</h1>
+      <div class="cena"></div>
+      <div id="partes" class="miolo"></div>
     </div>
-    <div class="miolo">
-      <h1 id="titulo-visual" tabindex="-1">Deixe do seu jeito</h1>
-      <p>Tudo muda na hora e fica guardado neste aparelho.</p>
-      <div id="painel"></div>
-    </div>
+    <div class="miolo" id="painel-aparencia"></div>
+  </section>
+
+  <section id="tela-leitura" aria-labelledby="titulo-leitura" hidden>
+    <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Ajustes</a><h1 id="titulo-leitura" tabindex="-1">Leitura e movimento</h1></div></div>
+    <div class="painel"><div class="miolo" id="painel-leitura"></div></div>
+  </section>
+
+  <section id="tela-preferencias" aria-labelledby="titulo-preferencias" hidden>
+    <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Ajustes</a><h1 id="titulo-preferencias" tabindex="-1">Preferências</h1></div></div>
+    <div class="painel"><div class="miolo" id="painel-preferencias"></div></div>
+  </section>
+
+  <section id="tela-instalar" aria-labelledby="titulo-instalar" hidden>
+    <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Ajustes</a><h1 id="titulo-instalar" tabindex="-1">Instalar</h1></div></div>
+    <div class="painel"><div class="miolo">
+      <h2>No celular</h2>
+      <p id="instalar-estado"></p>
+      <button type="button" id="instalar" class="principal" hidden>Instalar o Girassombra</button>
+      <div id="bloco-baixar">
+        <h2>Sem internet</h2>
+        <p id="baixar-estado">Conferindo…</p>
+        <progress id="baixar-barra" max="1" value="0" aria-label="Baixando as linhas" hidden></progress>
+        <button type="button" id="baixar" class="secundario">Baixar todas as linhas</button>
+        <p class="dica">O mapa e a previsão do tempo continuam precisando de internet.</p>
+      </div>
+    </div></div>
+  </section>
+
+  <section id="tela-guardados" aria-labelledby="titulo-guardados" hidden>
+    <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Ajustes</a><h1 id="titulo-guardados" tabindex="-1">O que está guardado</h1></div></div>
+    <div class="painel"><div class="miolo" id="painel-guardados"></div></div>
+  </section>
+
+  <section id="tela-sobre" aria-labelledby="titulo-sobre" hidden>
+    <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Ajustes</a><h1 id="titulo-sobre" tabindex="-1">Sobre</h1></div></div>
+    <div class="painel"><div class="miolo">
+      <h2>Como decide o lado</h2>
+      <p>Compara a direção do ônibus em cada pedaço do trajeto com a posição do sol na hora em que ele passa ali. Soma o tempo de sol de cada lado e indica o que tem menos.</p>
+      <p>Supõe céu aberto e ônibus no horário. Não conta prédios, morros nem túneis. Ainda falta conferir em viagens de verdade.</p>
+      <h2>Privacidade</h2>
+      <p>Suas viagens e ajustes ficam só neste aparelho. Sua localização só é usada quando você toca no botão, e não é guardada nem enviada. Quem recebe um link seu vê os pontos daquela viagem.</p>
+      <h2>Fontes</h2>
+      <p>Previsão de nuvens: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0). Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles e OpenStreetMap.</p>
+      <p><a href="https://github.com/Rafaellasantosmd/Girassombra">Código do site</a></p>
+    </div></div>
   </section>
 </main>
 
-<dialog id="ficha" aria-labelledby="ficha-titulo">
-  <form id="ficha-form" method="dialog">
-    <h2 id="ficha-titulo"></h2>
-    <p id="ficha-resumo" class="dica"></p>
-    <div class="campo"><label for="ficha-nome">Nome</label><input type="text" id="ficha-nome" maxlength="40" autocomplete="off" placeholder="Como você chama essa viagem?"></div>
-    <fieldset class="campo"><legend>Ícone</legend><div id="ficha-icones" class="amostras icones"></div></fieldset>
-    <fieldset class="campo"><legend>Cor</legend><div id="ficha-cores" class="amostras cores-lista"></div></fieldset>
+<div id="recado" class="recado" hidden><p id="recado-texto" role="status"></p><span id="recado-acao"></span></div>
+
+<dialog id="folha-pontos" class="folha" aria-labelledby="pontos-titulo">
+  <div class="folha-corpo">
+    <div class="folha-topo"><h2 id="pontos-titulo"></h2><button type="button" class="folha-fechar">Fechar</button></div>
+    <label for="busca-ponto" class="so-leitor">Procurar ponto</label>
+    <input type="search" id="busca-ponto" autocomplete="off" enterkeyhint="search" placeholder="Parte do nome do ponto">
+    <button type="button" class="secundario" id="ponto-perto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Ponto mais perto de mim</button>
+    <p id="pontos-estado" class="contagem" role="status"></p>
+    <ul id="lista-pontos" class="pontos"></ul>
+  </div>
+</dialog>
+
+<dialog id="ficha" class="folha" aria-labelledby="ficha-titulo">
+  <form id="ficha-form" method="dialog" class="folha-corpo">
+    <div class="folha-topo"><h2 id="ficha-titulo"></h2><button type="button" class="folha-fechar">Cancelar</button></div>
+    <div class="folha-rolagem">
+      <p id="ficha-resumo" class="dica"></p>
+      <div class="campo"><label for="ficha-nome">Nome</label><input type="text" id="ficha-nome" maxlength="40" autocomplete="off" placeholder="Como você chama essa viagem?"></div>
+      <div class="campo"><label for="ficha-hora">Hora de sempre, se tiver</label><p id="ficha-hora-dica" class="dica">Vazio responde para a hora em que você abrir.</p><input type="time" id="ficha-hora" aria-describedby="ficha-hora-dica"></div>
+      <fieldset class="campo"><legend>Ícone</legend><div id="ficha-icones" class="amostras icones"></div></fieldset>
+      <fieldset class="campo"><legend>Cor</legend><div id="ficha-cores" class="amostras cores-lista"></div></fieldset>
+      <div id="ficha-mais" class="botoes"><button type="button" class="secundario" id="ficha-subir">Subir na lista</button><button type="button" class="secundario perigo" id="ficha-apagar">Apagar</button></div>
+    </div>
     <button class="principal" type="submit">Guardar</button>
-    <div class="botoes"><button type="button" class="secundario" id="ficha-cancelar">Cancelar</button><button type="button" class="secundario" id="ficha-subir">Subir na lista</button><button type="button" class="secundario perigo" id="ficha-apagar">Apagar</button></div>
   </form>
 </dialog>
 
 <footer>
   <div class="miolo">
     <p>Linhas e pontos: SMTR, Prefeitura do Rio, <a href="https://www.data.rio">data.rio</a> (CC BY 4.0). Bairros: Instituto Pereira Passos. <span id="data-dados"></span></p>
-    <p>Suas viagens e o seu visual ficam guardados só neste aparelho. Sua localização não é guardada nem enviada.</p>
   </div>
 </footer>
-<script type="module" src="visual.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

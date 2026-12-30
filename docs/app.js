@@ -1,78 +1,68 @@
-import { calcularViagem, distancia } from "./calculo.js";
-import { lerLinhas, lerLocais, lerSentidos, desembarques, pontosDaLinha, pontosEmReta } from "./dados.js";
+// Busca e resultado. As outras telas ficam em viagens.js, ajustes.js e instalar.js.
+import { calcularViagem } from "./calculo.js";
+import { desembarques, paradaMaisPerto } from "./dados.js";
 import { abrirMapa, fecharMapa, TRACOS } from "./mapa.js";
+import { ladosDoDia, mudaQuando, naOutraEpoca, noRio } from "./horarios.js";
+import { escreverLink, lerLink } from "./link.js";
+import { linhas, locais, sentidosDa, montarLinha, montarReta, pertoDemais, carregarViagem } from "./viagem.js";
+import { ceuFechado } from "./clima.js";
+import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFalado, memoria, parado, prepararFolha, semAcento, vibrar } from "./base.js";
+import { aoEntrar, comecar, ir, rotaAtual, trocarEndereco } from "./telas.js";
+import { prefs } from "./preferencias.js";
+import { aoMudarViagens, igual, novaFicha, prepararViagens, todas } from "./viagens.js";
+import { prepararAjustes } from "./ajustes.js";
+import { prepararInstalar } from "./instalar.js";
 
-const $ = (id) => document.getElementById(id);
-const CHAVE = "girassombra:viagem";
-let linhas = [];
-let linha = null;
-let sentidos = [];
-let sentido = null;
-let pedidoDeMapa = 0;
-
-/* ---------- utilidades ---------- */
-const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const CHAVE = "girassombra:viagem", CHAVE_RECENTES = "girassombra:recentes";
 const porcento = (n) => `${Math.round(n * 100)}%`;
-const dataBR = (d) => d.split("-").reverse().join("/");
 
-function criar(tag, atributos = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(atributos)) el.setAttribute(k, v);
-  el.append(...filhos);
-  return el;
-}
-
-function opcao(nome, id, valor, ...conteudo) {
-  return criar("label", { class: "opcao" }, criar("input", { type: "radio", name: nome, id, value: valor }), ...conteudo);
-}
-
-// "2026-12-30T08:00" no relógio do Rio, qualquer que seja o fuso do aparelho.
-function agoraNoRio() {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })
-    .format(new Date()).replace(" ", "T");
-}
-
-function mostrarErro(campo, caixa, texto) {
-  caixa.textContent = texto;
-  caixa.hidden = !texto;
-  if (campo) texto ? campo.setAttribute("aria-invalid", "true") : campo.removeAttribute("aria-invalid");
+function mostrarErro(campo, caixa, t) {
+  caixa.textContent = t;
+  caixa.hidden = !t;
+  if (t) { campo.setAttribute("aria-invalid", "true"); animar(caixa, "treme"); vibrar(30); } else campo.removeAttribute("aria-invalid");
 }
 
 /* ---------- campo de busca com lista de opções ---------- */
-// Usado na linha, na origem e no destino. nota() dá 0 para a melhor resposta e null para o que não serve.
-function criarBusca(id, { nota, desenhar, escolher, vazio, limite = 6 }) {
+// Usado na linha, na origem e no destino. Depois da escolha, o campo dá lugar a um cartão com "Trocar".
+// nota() dá 0 para a melhor resposta e null para o que não serve.
+function criarBusca(id, { nota, desenhar, aoEscolher, vazio, limite = 6 }) {
   let itens = null;
-  let achados = [];
-  const campo = $(`busca-${id}`);
-  const b = { escolhido: null, carregar(lista) { itens = lista; listar(); }, erro: (t) => mostrarErro(campo, $(`erro-${id}`), t), campo, escolher: marcar };
-
+  const campo = $(`busca-${id}`), contagem = $(`contagem-${id}`), lista = $(`lista-${id}`);
+  const b = {
+    escolhido: null, campo,
+    carregar(l) { itens = l; listar(); },
+    erro(t) { mostrarErro(campo, $(`erro-${id}`), t); },
+    /** Marca sem mexer no foco. */
+    marcar(x) {
+      b.escolhido = x;
+      b.erro("");
+      $(`procurar-${id}`).hidden = Boolean(x);
+      $(`escolhido-${id}`).hidden = !x;
+      $(`escolhido-${id}`).replaceChildren(...(x ? [criar("div", { class: "escolha" }, ...desenhar(x)), botao({ class: "trocar", "aria-label": `Trocar ${x.nome}` }, () => { b.marcar(null); campo.focus(); }, "Trocar")] : []));
+      if (x) { campo.value = ""; listar(); animar($(`escolhido-${id}`), "surge"); }
+      aoEscolher?.(x);
+    },
+  };
   function listar() {
     const termo = semAcento(campo.value.trim());
-    if (!itens || !termo) {
-      achados = b.escolhido ? [b.escolhido] : [];
-      $(`contagem-${id}`).textContent = !itens && termo ? "Carregando a lista…" : "";
-    } else {
+    let achados = [];
+    contagem.textContent = "";
+    if (termo && !itens) contagem.textContent = "Carregando a lista…";
+    else if (termo) {
       const todos = itens.map((x) => [nota(x, termo), x]).filter(([n]) => n !== null).sort((x, y) => x[0] - y[0]);
       achados = todos.slice(0, limite).map(([, x]) => x);
-      $(`contagem-${id}`).textContent = !todos.length ? vazio(campo.value.trim())
-        : todos.length > limite ? `Mostrando ${limite} de ${todos.length}. Escreva mais para achar o seu.`
-        : todos.length === 1 ? "1 resultado" : `${todos.length} resultados`;
+      contagem.replaceChildren(...(!todos.length ? vazio(campo.value.trim())
+        : [todos.length > limite ? `Mostrando ${limite} de ${todos.length}. Escreva mais para achar o seu.` : todos.length === 1 ? "1 resultado" : `${todos.length} resultados`]));
     }
-    $(`lista-${id}`).replaceChildren(...achados.map((x, i) => {
-      const o = opcao(id, `${id}-${i}`, i, ...desenhar(x));
-      o.firstChild.checked = x === b.escolhido;
-      return o;
-    }));
+    lista.replaceChildren(...achados.map((x) => criar("li", {}, botao({ class: "achado" }, () => {
+      vibrar();
+      b.marcar(x);
+      $(`escolhido-${id}`).querySelector(".trocar").focus({ preventScroll: true });
+    }, ...desenhar(x)))));
   }
-  function marcar(x) {
-    b.escolhido = x;
-    b.erro("");
-    if (!achados.includes(x)) listar();
-    escolher?.(x);
-  }
-  campo.addEventListener("input", listar);
-  campo.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-  $(`lista-${id}`).addEventListener("change", (e) => marcar(achados[Number(e.target.value)]));
+  campo.addEventListener("input", () => { b.erro(""); listar(); });
+  // Enter no teclado do celular escolhe o primeiro da lista.
+  campo.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); lista.querySelector("button")?.click(); } });
   return b;
 }
 
@@ -85,9 +75,9 @@ const buscaLinha = criarBusca("linha", {
     if (n.replace(/^\D+/, "") === termo) return 2;
     return semAcento(`${l.numero} ${l.outro} ${l.nome}`).includes(termo) ? 3 : null;
   },
-  desenhar: (l) => [criar("b", {}, l.numero), criar("span", {}, l.nome)],
-  escolher: escolherLinha,
-  vazio: (t) => `Não temos “${t}” nos dados da Prefeitura. Confira o número ou use “De onde para onde”.`,
+  desenhar: (l) => [criar("b", { class: "placa" }, l.numero), criar("span", {}, l.nome)],
+  aoEscolher: escolherLinha,
+  vazio: (t) => [`Não temos “${t}” nos dados da Prefeitura. Confira o número ou `, botao({ class: "no-texto" }, () => { $("modo-reta").checked = true; trocarModo(); buscaOrigem.campo.focus(); }, "procure de onde para onde"), "."],
 });
 
 const notaLocal = (l, termo) => {
@@ -96,60 +86,103 @@ const notaLocal = (l, termo) => {
   return (n === termo ? 0 : n.startsWith(termo) ? 1 : n.includes(` ${termo}`) ? 2 : 3) + (l.bairro ? 0.5 : 0);
 };
 const desenharLocal = (l) => [criar("span", {}, l.nome, criar("small", {}, l.bairro ? `Ponto de ônibus, ${l.bairro}` : l.aqui ? "Pela localização do aparelho" : "Bairro"))];
-const semLocal = () => "Nenhum lugar encontrado. Tente o nome do bairro.";
+const semLocal = () => ["Nenhum lugar encontrado. Tente o nome do bairro."];
 const buscaOrigem = criarBusca("origem", { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal });
 const buscaDestino = criarBusca("destino", { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal });
 
-/* ---------- formulário ---------- */
+function localizar(certo, errado) {
+  if (!navigator.geolocation) { errado("Este navegador não informa a localização."); return; }
+  navigator.geolocation.getCurrentPosition(({ coords }) => certo({ lat: coords.latitude, lon: coords.longitude }), () => errado("Não consegui a sua localização."), { timeout: 15000, maximumAge: 60000 });
+}
+
+/* ---------- linha, sentido e pontos ---------- */
+let trajeto = null; // {linha, sentidos, i, de, ate}
 async function escolherLinha(l) {
-  linha = l;
-  sentido = null;
+  trajeto = null;
   $("resto").hidden = true;
-  let lidos;
-  try { lidos = await lerSentidos(l.id); } catch (e) {
+  $("recentes").hidden = Boolean(l) || !$("lista-recentes").childElementCount;
+  if (!l) return;
+  $("carregando-linha").hidden = false;
+  let sentidos;
+  try { sentidos = await sentidosDa(l.id); } catch (e) {
     console.error(e);
-    if (linha === l) buscaLinha.erro("Não deu para abrir esta linha. Confira a internet e escolha de novo.");
+    if (buscaLinha.escolhido === l) { buscaLinha.marcar(null); buscaLinha.erro("Não deu para abrir esta linha. Confira a internet e escolha de novo."); }
     return;
-  }
-  if (linha !== l) return;
-  sentidos = lidos;
-  $("lista-sentidos").replaceChildren(...sentidos.map((s, i) => opcao("sentido", `sentido-${i}`, i, criar("span", {}, s.circular ? "Circular" : `Para ${s.destino}`))));
+  } finally { if (!buscaLinha.escolhido || buscaLinha.escolhido === l) $("carregando-linha").hidden = true; }
+  if (buscaLinha.escolhido !== l) return;
+  trajeto = { linha: l, sentidos };
+  $("lista-sentidos").replaceChildren(...sentidos.map((s, i) => criar("label", { class: "opcao" }, criar("input", { type: "radio", name: "sentido", id: `sentido-${i}`, value: i }), criar("span", {}, s.circular ? "Circular" : `Para ${s.destino}`))));
   $("grupo-sentido").hidden = sentidos.length < 2;
-  $("resto").hidden = false;
   escolherSentido(0);
+  $("resto").hidden = false;
+  animar($("resto"), "surge");
 }
-
+const sentidoAtual = () => trajeto.sentidos[trajeto.i];
 function escolherSentido(i) {
-  sentido = sentidos[i] ?? sentidos[0];
-  $(`sentido-${sentidos.indexOf(sentido)}`).checked = true;
-  $("aviso-circular").hidden = !sentido.circular;
-  $("embarque").replaceChildren(...sentido.paradas.slice(0, -1).map((p, k) => new Option(p.nome, k)));
-  listarDesembarques(sentido.paradas.length - 1);
+  trajeto.i = i;
+  $(`sentido-${i}`).checked = true;
+  $("aviso-circular").hidden = !sentidoAtual().circular;
+  escolherPontos(0, sentidoAtual().paradas.length - 1);
+}
+// Só vale descer em um ponto que vem depois do embarque, então não existe viagem ao contrário.
+function escolherPontos(de, ate) {
+  const s = sentidoAtual(), possiveis = desembarques(s, de);
+  Object.assign(trajeto, { de, ate: possiveis.includes(ate) ? ate : possiveis.at(0) });
+  $("embarque-nome").textContent = s.paradas[trajeto.de].nome;
+  $("desembarque-nome").textContent = s.paradas[trajeto.ate].nome;
+  $("dica-pontos").hidden = !(de === 0 && ate === s.paradas.length - 1);
 }
 
-// Só oferece pontos que vêm depois do embarque, então não existe viagem ao contrário.
-function listarDesembarques(preferido) {
-  const possiveis = desembarques(sentido, Number($("embarque").value));
-  $("desembarque").replaceChildren(...possiveis.map((i) => new Option(sentido.paradas[i].nome, i)));
-  $("desembarque").value = possiveis.includes(preferido) ? preferido : possiveis[0];
+/** Folha com os pontos da linha. A pessoa rola, escreve um pedaço do nome ou usa a localização. */
+let folhaDe = "embarque";
+function abrirPontos(qual) {
+  folhaDe = qual;
+  $("pontos-titulo").textContent = qual === "embarque" ? "Onde você sobe" : "Onde você desce";
+  $("busca-ponto").value = "";
+  $("pontos-estado").textContent = "";
+  listarPontos();
+  abrirFolha($("folha-pontos"));
+  const marcado = $("lista-pontos").querySelector("[aria-current]");
+  if (marcado) { $("lista-pontos").scrollTop = marcado.offsetTop - $("lista-pontos").offsetTop - 90; marcado.focus({ preventScroll: true }); }
+}
+const pontosPossiveis = () => (folhaDe === "embarque" ? sentidoAtual().paradas.slice(0, -1).map((_, i) => i) : desembarques(sentidoAtual(), trajeto.de));
+function listarPontos() {
+  const s = sentidoAtual(), termo = semAcento($("busca-ponto").value.trim());
+  const achados = pontosPossiveis().filter((i) => semAcento(s.paradas[i].nome).includes(termo));
+  const marcado = folhaDe === "embarque" ? trajeto.de : trajeto.ate;
+  if (termo) $("pontos-estado").textContent = achados.length ? `${achados.length} ${achados.length === 1 ? "ponto" : "pontos"}` : "Nenhum ponto com esse nome nesta linha.";
+  $("lista-pontos").replaceChildren(...achados.map((i) => criar("li", {}, botao({ "aria-current": i === marcado && "true" }, () => usarPonto(i), s.paradas[i].nome))));
+}
+function usarPonto(i) {
+  vibrar();
+  if (folhaDe === "embarque") escolherPontos(i, trajeto.ate); else escolherPontos(trajeto.de, i);
+  $("folha-pontos").close();
+  animar($(folhaDe), "pulsa");
+}
+function usarPontoPerto() {
+  $("pontos-estado").textContent = "Procurando onde você está…";
+  localizar((lugar) => {
+    if (!$("folha-pontos").open) return;
+    const p = paradaMaisPerto(sentidoAtual(), pontosPossiveis(), lugar);
+    if (!p || p.metros > 3000) { $("pontos-estado").textContent = "Você está longe dos pontos desta linha. Escolha na lista."; return; }
+    usarPonto(p.i);
+    avisar(`Ponto mais perto: ${sentidoAtual().paradas[p.i].nome}, a ${p.metros < 950 ? `${Math.max(10, Math.round(p.metros / 10) * 10)} m` : `${(p.metros / 1000).toFixed(1).replace(".", ",")} km`} em linha reta.`);
+  }, (t) => { $("pontos-estado").textContent = `${t} Escolha na lista.`; });
 }
 
+/* ---------- formulário ---------- */
 const modo = () => ($("modo-reta").checked ? "reta" : "linha");
-let locais = null;
-function trocarModo() {
+async function trocarModo() {
   const reta = modo() === "reta";
   $("bloco-reta").hidden = !reta;
   $("bloco-linha").hidden = reta;
-  if (!reta || locais) return locais;
-  locais = lerLocais().then((l) => { buscaOrigem.carregar(l); buscaDestino.carregar(l); return l; });
-  locais.catch((e) => {
+  animar($(reta ? "bloco-reta" : "bloco-linha"), "surge");
+  if (!reta) return;
+  try { const l = await locais(); buscaOrigem.carregar(l); buscaDestino.carregar(l); } catch (e) {
     console.error(e);
-    locais = null;
     buscaOrigem.erro("Não deu para carregar os lugares. Confira a internet e recarregue a página.");
-  });
-  return locais;
+  }
 }
-
 function trocarQuando() {
   const outro = $("quando-outro").checked;
   $("caixa-hora").hidden = !outro;
@@ -157,70 +190,58 @@ function trocarQuando() {
   mostrarErro($("hora"), $("erro-hora"), "");
 }
 
-function usarOndeEstou() {
-  if (!navigator.geolocation) { buscaOrigem.erro("Este navegador não informa a localização. Digite o bairro."); return; }
-  $("contagem-origem").textContent = "Procurando onde você está…";
-  navigator.geolocation.getCurrentPosition(({ coords }) => {
-    buscaOrigem.campo.value = "";
-    buscaOrigem.escolher({ nome: "Onde estou", bairro: "", aqui: true, lat: coords.latitude, lon: coords.longitude });
-  }, () => {
-    $("contagem-origem").textContent = "";
-    buscaOrigem.erro("Não consegui a sua localização. Digite o bairro ou o ponto.");
-  }, { timeout: 15000, maximumAge: 60000 });
+function mostrarRecentes() {
+  const ids = memoria.ler(CHAVE_RECENTES), achadas = (Array.isArray(ids) ? ids : []).map((id) => dados.linhas.find((l) => l.id === id)).filter(Boolean).slice(0, 4);
+  $("lista-recentes").replaceChildren(...achadas.map((l) => criar("li", {}, botao({ class: "ficha-linha", "aria-label": `Linha ${l.numero}, ${l.nome}` }, () => { vibrar(); buscaLinha.marcar(l); }, l.numero))));
+  $("recentes").hidden = !achadas.length || Boolean(buscaLinha.escolhido);
 }
 
-/* ---------- memória do aparelho ---------- */
-const chaveLocal = (l) => (l && !l.aqui ? [l.nome, l.bairro] : null);
-const viagemAtual = () => (modo() === "reta"
-  ? { modo: "reta", origem: chaveLocal(buscaOrigem.escolhido), destino: chaveLocal(buscaDestino.escolhido) }
-  : { modo: "linha", linha: linha?.id, sentido: sentidos.indexOf(sentido), embarque: $("embarque").value, desembarque: $("desembarque").value });
-function guardar() {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify(viagemAtual()));
-  } catch { /* sem armazenamento, o site segue funcionando */ }
-}
-
-async function restaurar() {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE));
-    if (v && !linha) await preencher(v);
-  } catch (e) { console.warn("Viagem guardada ignorada", e); }
-}
-
-// Preenche o formulário com uma viagem guardada. Devolve false se algo dela não existe mais nos dados.
-async function preencher(v) {
+/** Preenche o formulário com uma viagem que já foi conferida. */
+async function preencher(m) {
+  const v = m.viagem;
   $(v.modo === "reta" ? "modo-reta" : "modo-linha").checked = true;
+  await trocarModo();
   if (v.modo === "reta") {
-    const lista = await trocarModo();
-    const [de, para] = [v.origem, v.destino].map((k) => k && lista.find((x) => x.nome === k[0] && x.bairro === k[1]));
-    for (const [b, l] of [[buscaOrigem, de], [buscaDestino, para]]) if (l) { b.campo.value = ""; b.escolher(l); }
-    return Boolean(de && para);
+    const lista = await locais();
+    for (const [b, k] of [[buscaOrigem, v.origem], [buscaDestino, v.destino]]) if (k) b.marcar(lista.find((x) => x.nome === k[0] && x.bairro === k[1]));
+    return;
   }
-  trocarModo();
-  const l = linhas.find((x) => x.id === v.linha);
-  if (!l) return false;
-  buscaLinha.campo.value = "";
-  buscaLinha.escolhido = l;
-  buscaLinha.carregar(linhas);
-  await escolherLinha(l);
-  if (linha !== l || !sentidos[v.sentido]) return false;
+  const l = dados.linhas.find((x) => x.id === v.linha);
+  if (buscaLinha.escolhido !== l || !trajeto) { buscaLinha.marcar(l); await sentidosDa(l.id); await new Promise((r) => { setTimeout(r); }); }
+  if (trajeto?.linha !== l) return;
   escolherSentido(v.sentido);
-  if (!(Number(v.embarque) < sentido.paradas.length - 1)) return false;
-  $("embarque").value = v.embarque;
-  listarDesembarques(Number(v.desembarque));
-  return $("desembarque").value === String(v.desembarque);
+  escolherPontos(Number(v.embarque), Number(v.desembarque));
 }
 
-// Toque em uma viagem guardada: preenche e já responde para agora.
-async function abrirViagem(v) {
-  $("quando-agora").checked = true;
-  trocarQuando();
-  let certo = false;
-  try { certo = await preencher(v); } catch (e) { console.error(e); }
-  if (certo) { $("viagem").requestSubmit(); return; }
-  const b = v.modo === "reta" ? buscaOrigem : buscaLinha;
-  b.erro("Esta viagem guardada mudou nos dados da Prefeitura. Escolha de novo.");
-  b.campo.focus();
+function lerFormulario() {
+  if (modo() === "linha") {
+    if (!buscaLinha.escolhido) { buscaLinha.erro("Escolha uma linha para continuar."); buscaLinha.campo.focus(); return null; }
+    if (!trajeto) { avisar("Esta linha ainda está carregando. Tente de novo em instantes."); return null; }
+    return montarLinha(trajeto.linha, trajeto.sentidos, trajeto.i, trajeto.de, trajeto.ate);
+  }
+  for (const [b, t] of [[buscaOrigem, "Escolha de onde você sai."], [buscaDestino, "Escolha para onde você vai."]]) {
+    if (!b.escolhido) { b.erro(t); b.campo.focus(); return null; }
+  }
+  if (pertoDemais(buscaOrigem.escolhido, buscaDestino.escolhido)) {
+    buscaDestino.marcar(null);
+    buscaDestino.erro("Os dois lugares são perto demais para estimar. Escolha um destino a mais de 1 km.");
+    buscaDestino.campo.focus();
+    return null;
+  }
+  return montarReta(buscaOrigem.escolhido, buscaDestino.escolhido);
+}
+function enviar(ev) {
+  ev.preventDefault();
+  const m = lerFormulario();
+  if (!m) return;
+  const outro = $("quando-outro").checked;
+  if (outro && !$("hora").value) { mostrarErro($("hora"), $("erro-hora"), "Preencha o dia e a hora."); $("hora").focus(); return; }
+  memoria.gravar(CHAVE, { ...m.viagem, nomes: m.nomes });
+  if (!m.reta) {
+    const antes = memoria.ler(CHAVE_RECENTES);
+    memoria.gravar(CHAVE_RECENTES, [m.viagem.linha, ...(Array.isArray(antes) ? antes : []).filter((x) => x !== m.viagem.linha)].slice(0, 4));
+  }
+  abrirResultado(m, outro ? $("hora").value.slice(0, 16) : agoraNoRio());
 }
 
 /* ---------- resultado ---------- */
@@ -230,153 +251,269 @@ const TEXTOS = {
   "tanto-faz": ["Tanto faz o lado", "Os dois lados pegam quase o mesmo sol nesta viagem."],
   "sem-sol": ["Não vai ter sol", "Nesse horário o sol já se pôs, ainda não nasceu ou está baixo demais. Escolha o lugar que quiser."],
 };
+const CURTO = { esquerdo: "Esquerdo", direito: "Direito", "tanto-faz": "Tanto faz", "sem-sol": "Sem sol" };
+const PASSA = { esquerdo: "o melhor lado passa a ser o esquerdo", direito: "o melhor lado passa a ser o direito", "tanto-faz": "tanto faz o lado", "sem-sol": "já não tem sol" };
+const EPOCA = { esquerdo: "o melhor lado é o esquerdo", direito: "o melhor lado é o direito", "tanto-faz": "tanto faz o lado", "sem-sol": "não tem sol" };
+const FALAS = {
+  carioca: { esquerdo: "Vai de esquerda e curte a sombra.", direito: "Cola na direita que é sucesso.", "tanto-faz": "Senta onde der e seja feliz.", "sem-sol": "Relaxa, sol aqui não entra." },
+  fofa: { esquerdo: "Guardei um lugar na esquerda para você.", direito: "Guardei um lugar na direita para você.", "tanto-faz": "Pode escolher o seu preferido!", "sem-sol": "Boa viagem. Descansa um pouquinho." },
+  dramatica: { esquerdo: "Esquerda! Salve-se enquanto há tempo!", direito: "Direita! Não olhe para trás!", "tanto-faz": "Não há escapatória. Nem perigo.", "sem-sol": "Enfim, a escuridão me acolhe." },
+  direta: { esquerdo: "Esquerda.", direito: "Direita.", "tanto-faz": "Qualquer lado.", "sem-sol": "Sem sol." },
+};
+const POSES = { esquerdo: "esquerda", direito: "direita", "tanto-faz": "tanto-faz", "sem-sol": "dormindo" };
 
 // Ônibus visto de cima, com a frente para o alto. Decorativo: o texto ao lado diz o mesmo.
-function desenharOnibus(r) {
-  const bom = { esquerdo: r.lado === "esquerdo", direito: r.lado === "direito" };
-  const temLado = bom.esquerdo || bom.direito;
-  const rotulo = { "tanto-faz": "Parecido", "sem-sol": "Sem sol" }[r.lado];
+function desenharOnibus(lado) {
+  const bom = { esquerdo: lado === "esquerdo", direito: lado === "direito" }, temLado = bom.esquerdo || bom.direito;
+  const rotulo = { "tanto-faz": "Parecido", "sem-sol": "Sem sol" }[lado];
   const bancos = (x, ok) => [0, 1, 2, 3, 4].map((i) => [0, 1].map((j) =>
-    `<rect x="${x + j * 25}" y="${76 + i * 31}" width="21" height="23" rx="5" fill="${ok ? "var(--sobre-azul)" : "#12181f"}" fill-opacity="${ok ? 1 : 0.3}"/>`).join("")).join("");
-  const lado = (x, l) => {
+    `<rect class="banco" style="--i:${i * 2 + j}" x="${x + j * 25}" y="${76 + i * 31}" width="21" height="23" rx="5" fill="${ok ? "var(--sobre-azul)" : "#12181f"}" fill-opacity="${ok ? 1 : 0.3}"/>`).join("")).join("");
+  const metade = (x, l) => {
     const ok = bom[l];
-    return `<path d="${x < 160 ? "M160 30H112a22 22 0 0 0-22 22v166a14 14 0 0 0 14 14h56z" : "M160 30h48a22 22 0 0 1 22 22v166a14 14 0 0 1-14 14h-56z"}" fill="${ok ? "var(--azul)" : temLado ? "#ff9a2e" : "#fff"}"/>${bancos(x, ok)}`;
+    return `<g class="${ok ? "metade-boa" : "metade"}"><path d="${x < 160 ? "M160 30H112a22 22 0 0 0-22 22v166a14 14 0 0 0 14 14h56z" : "M160 30h48a22 22 0 0 1 22 22v166a14 14 0 0 1-14 14h-56z"}" fill="${ok ? "var(--azul)" : temLado ? "#ff9a2e" : "#fff"}"/>${bancos(x, ok)}</g>`;
   };
-  const texto = (x, ancora, l) => `<text x="${x}" y="128" text-anchor="${ancora}" fill="var(--tinta)">${l === "esquerdo" ? "Esquerdo" : "Direito"}</text><text x="${x}" y="150" text-anchor="${ancora}" fill="var(--tinta)">${rotulo ?? (bom[l] ? "Menos sol" : "Mais sol")}</text>`;
-  const sol = bom.esquerdo ? 276 : 44;
-  const raios = [0, 45, 90, 135, 180, 225, 270, 315].map((g) => `<path d="M0-31V-39" transform="translate(${sol} 66) rotate(${g})" stroke="var(--tinta)" stroke-width="4" stroke-linecap="round"/>`).join("");
+  const nome = (x, ancora, l) => `<text x="${x}" y="150" text-anchor="${ancora}" fill="var(--tinta)">${CURTO[l]}</text><text x="${x}" y="172" text-anchor="${ancora}" fill="var(--tinta)">${rotulo ?? (bom[l] ? "Menos sol" : "Mais sol")}</text>`;
+  const sol = bom.esquerdo ? 276 : 44, borda = bom.esquerdo ? 230 : 90;
+  const raios = [0, 45, 90, 135, 180, 225, 270, 315].map((g) => `<path d="M0-31V-39" transform="rotate(${g})" stroke="var(--tinta)" stroke-width="4" stroke-linecap="round"/>`).join("");
   return `<svg viewBox="0 0 320 244" aria-hidden="true" focusable="false">
-    ${temLado ? `${raios}<circle cx="${sol}" cy="66" r="24" fill="#ff9a2e" stroke="var(--tinta)" stroke-width="4"/>` : ""}
+    ${temLado ? `<path class="luz" d="M${sol} 66 ${borda} 56V210Z" fill="#ff9a2e" fill-opacity=".45"/><g transform="translate(${sol} 66)"><g class="sol-que-chega" style="--de:${bom.esquerdo ? 90 : -90}px"><g class="raios">${raios}</g><circle r="24" fill="#ff9a2e" stroke="var(--tinta)" stroke-width="4"/></g></g>` : ""}
     <text x="160" y="20" text-anchor="middle" fill="var(--tinta)">Frente</text>
-    ${lado(97, "esquerdo")}${lado(174, "direito")}
+    ${metade(97, "esquerdo")}${metade(174, "direito")}
     <circle cx="121" cy="56" r="9" fill="none" stroke="${bom.esquerdo ? "var(--sobre-azul)" : "#12181f"}" stroke-width="4"/>
     <path d="M112 30h96a22 22 0 0 1 22 22v166a14 14 0 0 1-14 14H104a14 14 0 0 1-14-14V52a22 22 0 0 1 22-22z" fill="none" stroke="var(--tinta)" stroke-width="4"/>
-    ${texto(80, "end", "esquerdo")}${texto(240, "start", "direito")}</svg>`;
+    ${nome(80, "end", "esquerdo")}${nome(240, "start", "direito")}</svg>`;
 }
 
-function mostrarResultado(r, reta) {
-  const [titulo, explica] = TEXTOS[r.lado];
-  $("resposta").textContent = titulo;
-  $("explica").textContent = explica;
-  $("etiqueta-reta").hidden = !reta;
-  $("onibus").innerHTML = desenharOnibus(r);
-  // Em linha reta não há trechos de verdade, então porcentagem daria uma precisão que não existe.
-  for (const id of ["bloco-barras", "bloco-trechos"]) $(id).hidden = reta || r.lado === "sem-sol";
+/** Resultado na tela: {m, local, endereco}. m vem de viagem.js e local é "2026-12-30T08:00" no Rio. */
+let atual = null;
+let pedido = 0;
+const enderecoDe = (m, local) => (m.viagem.modo === "reta" && !(m.viagem.origem && m.viagem.destino) ? "#resultado" : escreverLink(m.viagem, local, m.nomes));
+const compartilhavel = () => atual.endereco !== "#resultado";
+function abrirResultado(m, local) {
+  atual = { m, local, endereco: enderecoDe(m, local) };
+  ir(atual.endereco);
+}
+function mudarHora(local) {
+  vibrar(6);
+  atual = { ...atual, local, endereco: enderecoDe(atual.m, local) };
+  trocarEndereco(atual.endereco);
+  mostrarResultado(true);
+}
 
+function estado(nome, titulo, explica) {
+  $("tela-resultado").dataset.estado = nome;
+  if (titulo) { $("resposta").textContent = titulo; $("explica").textContent = explica; }
+}
+async function entrarNoResultado(endereco) {
+  if (atual?.endereco === endereco) { mostrarResultado(false); return; }
+  const meu = ++pedido, link = lerLink(endereco);
+  estado("carregando", "Calculando…", "Buscando o trajeto.");
+  try {
+    const m = await carregarViagem(link.viagem, { selo: link.selo });
+    if (meu !== pedido || location.hash !== endereco) return;
+    if (!m) { estado("falha", "Esta viagem mudou", "A linha ou os pontos não são mais os mesmos nos dados da Prefeitura. Procure de novo para ter a resposta certa."); return; }
+    atual = { m, local: link.quando, endereco };
+    mostrarResultado(false);
+    await preencher(m);
+  } catch (e) {
+    console.error(e);
+    if (meu === pedido) estado("falha", "Não deu para abrir", "Confira a internet e tente de novo.");
+  }
+}
+
+function mostrarResultado(soHora) {
+  pedido++;
+  const { m, local } = atual, r = calcularViagem(m.pontos, noRio(local)), [dia, hora] = local.split("T");
+  estado("pronto", ...TEXTOS[r.lado]);
+  $("etiqueta-reta").hidden = !m.reta;
+  $("onibus").innerHTML = desenharOnibus(r.lado);
+  animar($("onibus"), "chegando");
+  animar($("resposta"), "salta");
+  vibrar(15);
+  $("resumo-titulo").textContent = `${m.titulo}, ${diaFalado(dia)} às ${hora}`;
+  $("resumo-de").textContent = m.nomes[0];
+  $("resumo-ate").textContent = m.nomes[1];
+  $("ressalva").hidden = !m.ressalva;
+  $("ressalva").textContent = m.ressalva;
+
+  const frase = FALAS[prefs().fala]?.[r.lado];
+  $("fala").hidden = !prefs().mascote;
+  $("fala-flor").src = `mascote/${POSES[r.lado]}.svg`;
+  $("fala-texto").hidden = !frase;
+  $("fala-texto").textContent = frase ?? "";
+
+  $("ver-volta").hidden = !m.volta;
+  $("compartilhar").hidden = !compartilhavel();
+  mostrarGuardar();
+  // São mais de cem contas. Em celular lento, espera a troca de tela terminar para a animação não engasgar.
+  const este = atual;
+  if (soHora) mostrarHorarios(r.lado, true); else setTimeout(() => { if (atual === este) mostrarHorarios(r.lado, false); }, parado() ? 0 : 380);
+  mostrarSol(r);
+  mostrarNuvens(r.lado, local);
+  if (soHora) $("anuncio").textContent = `Saindo às ${hora}: ${TEXTOS[r.lado][0]}.`;
+  esperarMapa(r);
+}
+
+function mostrarGuardar() {
+  if (!atual) return;
+  const guardada = compartilhavel() && igual(atual.m.viagem);
+  $("guardar-viagem").hidden = !compartilhavel();
+  $("guardar-viagem").setAttribute("aria-pressed", Boolean(guardada));
+  $("guardar-texto").textContent = guardada ? "Guardada" : "Guardar";
+  $("nota-local").hidden = compartilhavel();
+}
+
+function mostrarHorarios(lado, soHora) {
+  const { m, local } = atual, [dia, hora] = local.split("T"), agora = agoraNoRio();
+  const muda = mudaQuando(m.pontos, local, lado), epoca = naOutraEpoca(m.pontos, local, lado);
+  $("validade").textContent = muda ? `Saindo a partir das ${muda.hora}, ${lado === "sem-sol" ? EPOCA[muda.lado] : PASSA[muda.lado]}.` : lado === "sem-sol" ? "" : "A resposta é a mesma até o fim do dia.";
+  $("epoca").textContent = epoca ? `Em ${epoca.mes}, nesta mesma hora, ${EPOCA[epoca.lado]}.` : "";
+  // Depois do pôr do sol, a tabela que interessa é a de amanhã.
+  const tabela = lado === "sem-sol" && hora > "12:00" ? new Date(Date.parse(`${dia}T12:00Z`) + 864e5).toISOString().slice(0, 10) : dia;
+  $("dia-tabela").textContent = `Toque para ver a resposta saindo ${diaFalado(tabela)} em cada hora.`;
+  const horas = ladosDoDia(m.pontos, tabela).map((h) => ({ ...h, quando: `${tabela}T${h.hora}`, nome: h.hora }));
+  if (tabela === dia && !horas.some((h) => h.hora === hora)) horas.push({ hora, lado, quando: local, nome: hora });
+  horas.sort((a, b) => a.hora.localeCompare(b.hora));
+  const ladoAgora = calcularViagem(m.pontos, noRio(agora)).lado;
+  const faixa = $("horarios"), rolado = faixa.scrollLeft;
+  const itens = [{ nome: "Agora", quando: agora, lado: ladoAgora }, ...horas.filter((h) => h.quando !== agora)];
+  faixa.replaceChildren(...itens.map((h) => criar("li", {}, botao({ class: "hora", "data-lado": h.lado, "aria-pressed": h.quando === local ? "true" : "false" }, () => mudarHora(h.quando === agora ? agoraNoRio() : h.quando), criar("b", {}, h.nome), criar("span", {}, CURTO[h.lado])))));
+  const marcada = faixa.querySelector('[aria-pressed="true"]');
+  faixa.scrollLeft = soHora ? rolado : 0;
+  if (marcada) faixa.scrollTo({ left: marcada.offsetLeft - faixa.offsetLeft - faixa.clientWidth / 2 + marcada.offsetWidth / 2, behavior: soHora && !parado() ? "smooth" : "instant" });
+  if (soHora && marcada) marcada.focus({ preventScroll: true });
+}
+
+function mostrarSol(r) {
+  const { m } = atual;
+  // Em linha reta não há trechos de verdade, então porcentagem daria uma precisão que não existe.
+  for (const id of ["bloco-barras", "bloco-trechos"]) $(id).hidden = m.reta || r.lado === "sem-sol";
   $("barras").replaceChildren(...["esquerdo", "direito"].map((l) => {
     const cheio = criar("i");
     cheio.style.width = porcento(r.sol[l]);
-    return criar("div", { class: "barra" }, criar("span", {}, `Lado ${l}`), criar("span", {}, `${porcento(r.sol[l])} da viagem`),
-      criar("div", { class: "trilho", "aria-hidden": "true" }, r.sol[l] > 0 ? cheio : ""));
+    return criar("div", { class: "barra" }, criar("span", {}, `Lado ${l}`), criar("span", {}, `${porcento(r.sol[l])} da viagem`), criar("div", { class: "trilho", "aria-hidden": "true" }, r.sol[l] > 0 ? cheio : ""));
   }));
-
+  animar($("barras"), "chegando");
+  const total = m.pontos.at(-1).t - m.pontos[0].t, minutos = (s) => Math.round(s / 60);
   let passado = 0;
-  $("trechos").replaceChildren(...r.trechos.map((t) => {
-    const faixa = `${Math.round(passado * 100)} a ${porcento(passado + t.fracao)}`;
+  $("trechos").replaceChildren(...r.trechos.map((t, i) => {
+    const inicio = passado * total;
     passado += t.fracao;
-    return criar("li", {}, criar("span", {}, faixa), criar("b", {}, t.sol === "nenhum" ? "Sem sol direto" : `Sol no lado ${t.sol}`));
+    const fim = passado * total;
+    const perto = m.paradas.reduce((a, b) => (Math.abs(b.t - fim) < Math.abs(a.t - fim) ? b : a), m.paradas[0]);
+    const ate = i === r.trechos.length - 1 ? m.nomes[1] : perto?.nome;
+    return criar("li", { "data-sol": t.sol }, criar("b", {}, t.sol === "nenhum" ? "Sem sol direto" : `Sol no lado ${t.sol}`), criar("span", {}, `De ${minutos(inicio)} a ${minutos(fim)} min${ate ? `, até perto de ${ate}` : ""}`));
   }));
 }
 
-async function mostrarMapa(pontos, r, reta) {
-  const meu = ++pedidoDeMapa;
+async function mostrarNuvens(lado, local) {
+  $("nuvens").hidden = true;
+  if (!prefs().clima || !["esquerdo", "direito"].includes(lado)) return;
+  try {
+    const nuvens = await ceuFechado(local);
+    if (nuvens === null || atual?.local !== local) return;
+    $("nuvens").firstChild.textContent = `A previsão é de céu fechado nessa hora, com ${nuvens}% de nuvens. Se confirmar, o lado faz pouca diferença. `;
+    $("nuvens").hidden = false;
+  } catch (e) { console.warn("Sem previsão:", e); } // é um extra: a resposta não depende dela
+}
+
+/* ---------- mapa ---------- */
+// A biblioteca do mapa é pesada, então só vem quando a pessoa rola até perto dele.
+let olheiro = null, pedidoDeMapa = 0;
+function soltarMapa() {
+  olheiro?.disconnect();
+  pedidoDeMapa++;
   fecharMapa();
   $("mapa").replaceChildren();
+}
+function esperarMapa(r) {
+  soltarMapa();
   if ($("bloco-mapa").hasAttribute("data-oculto")) return; // a pessoa escolheu não ver o mapa
-  $("legenda-mapa").textContent = reta
-    ? "A linha reta mostra só a direção geral. O ônibus faz outro caminho."
-    : "Caminho do ônibus entre os seus pontos.";
+  const { m } = atual;
+  $("legenda-mapa").textContent = m.reta ? "A linha reta mostra só a direção geral. O ônibus faz outro caminho." : "Caminho do ônibus entre os seus pontos.";
   $("cores").replaceChildren(...Object.entries(TRACOS).filter(([l]) => r.segmentos.includes(l)).map(([, t]) => {
-    const li = criar("li");
-    const traco = t.tracejado ? ` stroke-dasharray="${t.tracejado.map((n) => n * 5)}"` : "";
+    const li = criar("li"), traco = t.tracejado ? ` stroke-dasharray="${t.tracejado.map((n) => n * 5)}"` : "";
     li.innerHTML = `<svg width="36" height="8"><rect width="36" height="8" fill="#fff"/><path d="M0 4h36" stroke="${t.cor}" stroke-width="5"${traco}/></svg>`;
     li.append(t.nome);
     return li;
   }));
+  $("erro-mapa").textContent = "O mapa abre quando você chega aqui.";
+  olheiro = new IntersectionObserver((vistos) => { if (vistos.some((x) => x.isIntersecting)) { olheiro.disconnect(); mostrarMapa(m, r); } }, { rootMargin: "250px" });
+  olheiro.observe($("bloco-mapa"));
+}
+async function mostrarMapa(m, r) {
+  const meu = ++pedidoDeMapa;
   $("erro-mapa").textContent = "Carregando o mapa…";
   try {
-    await abrirMapa($("mapa"), pontos, r.segmentos, () => meu === pedidoDeMapa);
+    await abrirMapa($("mapa"), m.pontos, r.segmentos, () => meu === pedidoDeMapa);
     if (meu === pedidoDeMapa) $("erro-mapa").textContent = "";
   } catch (e) {
     if (meu !== pedidoDeMapa) return;
     console.error(e);
-    fecharMapa();
-    $("mapa").replaceChildren();
-    $("erro-mapa").textContent = "O mapa não abriu. A resposta acima continua valendo.";
+    soltarMapa();
+    $("erro-mapa").textContent = "O mapa precisa de internet e não abriu. A resposta acima continua valendo.";
   }
 }
 
-function mudarTela(resultado) {
-  $("tela-busca").hidden = resultado;
-  $("tela-resultado").hidden = !resultado;
-  scrollTo(0, 0);
-  $(resultado ? "resposta" : "titulo-busca").focus({ preventScroll: true });
+/* ---------- ações do resultado ---------- */
+async function compartilhar() {
+  const { m, local } = atual, [dia, hora] = local.split("T"), { lado } = calcularViagem(m.pontos, noRio(local));
+  const dados = { title: "Girassombra", text: `${TEXTOS[lado][0]}. ${m.texto}, em ${dataBR(dia)} às ${hora}.`, url: location.href };
+  if (navigator.share) {
+    try { await navigator.share(dados); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(`${dados.text} ${dados.url}`); avisar("Link copiado. É só colar na conversa."); } catch { avisar("Este navegador não deixou copiar. Copie o endereço da página."); }
 }
-
-function lerViagem() {
-  if (modo() === "linha") {
-    if (!linha) { buscaLinha.erro("Escolha uma linha para continuar."); buscaLinha.campo.focus(); return null; }
-    if (!sentido) { buscaLinha.erro("Esta linha ainda está carregando. Tente de novo em instantes."); buscaLinha.campo.focus(); return null; }
-    const [de, ate] = [Number($("embarque").value), Number($("desembarque").value)];
-    const para = sentido.circular ? "circular" : `para ${sentido.destino}`;
-    const ressalva = linha.estimada ? `Esta linha não está no arquivo da Prefeitura. O trajeto foi reconstruído pelo GPS dos ônibus em ${dataBR(linha.estimada)} e pode ter erros.` : "";
-    return { reta: false, ressalva, pontos: pontosDaLinha(sentido, de, ate), texto: `Linha ${linha.numero} ${para}, de ${sentido.paradas[de].nome} até ${sentido.paradas[ate].nome}` };
-  }
-  for (const [b, t] of [[buscaOrigem, "Escolha de onde você sai."], [buscaDestino, "Escolha para onde você vai."]]) {
-    if (!b.escolhido) { b.erro(t); b.campo.focus(); return null; }
-  }
-  const [de, para] = [buscaOrigem.escolhido, buscaDestino.escolhido];
-  const metros = distancia(de, para);
-  if (metros < 1000) {
-    buscaDestino.erro("Os dois lugares são perto demais para estimar. Escolha um destino a mais de 1 km.");
-    buscaDestino.campo.focus();
-    return null;
-  }
-  const ressalva = metros < 4000 ? "Em viagem curta, as curvas pesam mais e esta estimativa erra mais. Se souber a linha, procure por ela." : "";
-  return { reta: true, ressalva, pontos: pontosEmReta(de, para), texto: `De ${de.nome} até ${para.nome}` };
-}
-
-function enviar(ev) {
-  ev.preventDefault();
-  const viagem = lerViagem();
-  if (!viagem) return;
-  const outro = $("quando-outro").checked;
-  if (outro && !$("hora").value) {
-    mostrarErro($("hora"), $("erro-hora"), "Preencha o dia e a hora.");
-    $("hora").focus();
-    return;
-  }
-  const local = outro ? $("hora").value : agoraNoRio();
-  const r = calcularViagem(viagem.pontos, new Date(`${local}:00-03:00`));
-  guardar();
-  const [dia, hora] = local.split("T");
-  $("resumo-viagem").textContent = `${viagem.texto}, em ${dataBR(dia)} às ${hora}.`;
-  $("ressalva").hidden = !viagem.ressalva;
-  $("ressalva").textContent = viagem.ressalva;
-  mostrarResultado(r, viagem.reta);
-  document.dispatchEvent(new CustomEvent("girassombra:resultado", { detail: { lado: r.lado, viagem: viagemAtual(), texto: viagem.texto } }));
-  mudarTela(true);
-  mostrarMapa(viagem.pontos, r, viagem.reta);
+async function verVolta() {
+  const { volta } = atual.m;
+  try {
+    const m = await carregarViagem(volta.viagem);
+    if (m) { abrirResultado(m, atual.local); await preencher(m); }
+  } catch (e) { console.error(e); avisar("Não deu para abrir a volta. Confira a internet."); }
 }
 
 /* ---------- início ---------- */
-$("lista-sentidos").addEventListener("change", (e) => escolherSentido(Number(e.target.value)));
-$("embarque").addEventListener("change", () => listarDesembarques(Number($("desembarque").value)));
-for (const id of ["quando-agora", "quando-outro"]) $(id).addEventListener("change", trocarQuando);
-for (const id of ["modo-linha", "modo-reta"]) $(id).addEventListener("change", trocarModo);
-$("onde-estou").addEventListener("click", usarOndeEstou);
+let dados = { linhas: [] };
+$("lista-sentidos").addEventListener("change", (e) => { vibrar(6); escolherSentido(Number(e.target.value)); });
+for (const id of ["embarque", "desembarque"]) $(id).addEventListener("click", () => abrirPontos(id));
+$("busca-ponto").addEventListener("input", listarPontos);
+$("ponto-perto").addEventListener("click", usarPontoPerto);
+prepararFolha($("folha-pontos"));
+for (const id of ["quando-agora", "quando-outro"]) $(id).addEventListener("change", () => { vibrar(6); trocarQuando(); });
+for (const id of ["modo-linha", "modo-reta"]) $(id).addEventListener("change", () => { vibrar(6); trocarModo(); });
+$("onde-estou").addEventListener("click", () => {
+  $("contagem-origem").textContent = "Procurando onde você está…";
+  localizar((lugar) => { $("contagem-origem").textContent = ""; buscaOrigem.marcar({ nome: "Onde estou", bairro: "", aqui: true, ...lugar }); }, (t) => { $("contagem-origem").textContent = ""; buscaOrigem.erro(`${t} Digite o bairro ou o ponto.`); });
+});
+$("inverter").addEventListener("click", () => { const [a, b] = [buscaOrigem.escolhido, buscaDestino.escolhido]; vibrar(); buscaOrigem.marcar(b); buscaDestino.marcar(a); });
 $("viagem").addEventListener("submit", enviar);
-$("voltar").addEventListener("click", () => { pedidoDeMapa++; fecharMapa(); mudarTela(false); });
-document.addEventListener("girassombra:abrir", (e) => abrirViagem(e.detail));
+$("compartilhar").addEventListener("click", compartilhar);
+$("ver-volta").addEventListener("click", verVolta);
+$("guardar-viagem").addEventListener("click", () => { const g = igual(atual.m.viagem); if (g) { ir("#viagens"); } else novaFicha(atual.m); });
+aoMudarViagens(mostrarGuardar);
+aoEntrar("resultado", entrarNoResultado);
+for (const rota of ["buscar", "viagens", "ajustes"]) aoEntrar(rota, soltarMapa);
+aoEntrar("buscar", mostrarRecentes);
+
+const lembrada = memoria.ler(CHAVE);
+if (prefs().comecar === "reta" && !lembrada) $("modo-reta").checked = true;
+if (!location.hash && prefs().abrir === "viagens" && todas().length) history.replaceState(null, "", "#viagens");
 trocarQuando();
 trocarModo();
+prepararViagens();
+prepararAjustes();
+comecar((h) => lerLink(h) !== null || (h === "#resultado" && atual !== null));
+prepararInstalar();
 try {
-  const d = await lerLinhas();
-  linhas = d.linhas;
-  buscaLinha.carregar(linhas);
-  const vencido = agoraNoRio().slice(0, 10) > d.validoAte;
-  $("data-dados").textContent = `Dados das linhas de ${dataBR(d.arquivo)}, o arquivo mais recente que a Prefeitura publicou${vencido ? `. O prazo dele acabou em ${dataBR(d.validoAte)}, então alguma linha pode ter mudado` : ""}.`;
-  await restaurar();
+  dados = await linhas();
+  buscaLinha.carregar(dados.linhas);
+  const vencido = agoraNoRio().slice(0, 10) > dados.validoAte;
+  $("data-dados").textContent = `Dados das linhas de ${dataBR(dados.arquivo)}, o arquivo mais recente que a Prefeitura publicou${vencido ? `. O prazo dele acabou em ${dataBR(dados.validoAte)}, então alguma linha pode ter mudado` : ""}.`;
+  mostrarRecentes();
+  if (lembrada && rotaAtual() !== "resultado" && !buscaLinha.escolhido) {
+    const { nomes, ...v } = lembrada, m = await carregarViagem(v, { nomes });
+    if (m && !buscaLinha.escolhido && !buscaLinha.campo.value) await preencher(m);
+  }
 } catch (e) {
   console.error(e);
   buscaLinha.erro("Não deu para carregar as linhas. Confira a internet e recarregue a página.");

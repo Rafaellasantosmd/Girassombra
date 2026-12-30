@@ -42,18 +42,23 @@ export function desenharLateral({ onibus, faixa, corFaixa, letreiro }) {
 
 /**
  * @param {object} v escolhas (ver PADRAO em visual.js)
- * @param {{largura:number, altura:number, livre:number}} t medidas em px; livre é a parte da esquerda ocupada pelo texto, de 0 a 1
+ * @param {{largura:number, altura:number, livre:number, sobra?:number, ceu?:{dia:number, altura:number}}} t medidas em px; livre é a parte da esquerda ocupada pelo texto, de 0 a 1.
+ *   ceu põe o sol onde ele está agora: dia vai de 0 (nascer) a 1 (pôr) e altura em graus, negativa à noite. sobra é quanto do fim da cena fica coberto pela folha de baixo
  */
-export function desenharCena(v, { largura, altura, livre }) {
-  const k = altura / 230, L = largura / k, x0 = L * livre, l = L - x0;
+export function desenharCena(v, { largura, altura: total, livre, ceu, sobra = 0 }) {
+  const altura = total - sobra, k = altura / 230, fim = total / k, L = largura / k, x0 = L * livre, l = L - x0;
   const larguraFlor = 182, flor = v.mascote ? L - larguraFlor + (l < 380 ? 14 : -l * 0.05) : L;
   const chao = v.cenario === "orla"
-    ? `<path d="M0 188H${L}V230H0Z" fill="var(--cena-chao)"/>${[199, 213, 227].map((y) => `<path d="M-10 ${y}${repetir(0, L + 40, 40, () => "q10-10 20 0t20 0")}v5${repetir(0, L + 40, 40, () => "q-10 10-20 0t-20 0")}z" fill="${TINTA}"/>`).join("")}`
-    : `<path d="M0 188H${L}V230H0Z" fill="var(--cena-perto)"/>`;
-  const astro = Math.min(x0 + 54, L - 40);
-  return `<svg width="${largura}" height="${altura}" viewBox="0 0 ${L.toFixed(1)} 230" aria-hidden="true" focusable="false">
-    <circle cx="${astro}" cy="40" r="25" fill="var(--cena-astro)"/>${(FUNDOS[v.cenario] ?? FUNDOS.simples)(x0, l)}${chao}
-    <path d="M${L} ${livre ? -5 : 20}V230H${L - Math.min(l * 0.62, 330)}Z" fill="var(--cena-sombra)" fill-opacity=".94"/>
-    <g transform="translate(${livre ? x0 + Math.max(0, (flor - x0 - 210) * 0.45) : flor > 240 ? (flor - 206) * 0.5 : flor - 210} 105)">${desenharLateral(v)}</g>
+    ? `<path d="M0 188H${L}V${fim}H0Z" fill="var(--cena-chao)"/>${[199, 213, 227, 241, 255].map((y) => `<path d="M-10 ${y}${repetir(0, L + 40, 40, () => "q10-10 20 0t20 0")}v5${repetir(0, L + 40, 40, () => "q-10 10-20 0t-20 0")}z" fill="${TINTA}"/>`).join("")}`
+    : `<path d="M0 188H${L}V${fim}H0Z" fill="var(--cena-perto)"/>`;
+  const noite = ceu && ceu.altura < -1;
+  const [ax, ay] = !ceu ? [Math.min(x0 + 54, L - 40), 40] : noite ? [x0 + 70, 46] : [x0 + 40 + ceu.dia * Math.max(0, flor - x0 - 90), 112 - Math.min(1, Math.max(0, ceu.altura) / 60) * 76];
+  const astro = noite
+    ? `<path class="astro" d="M${ax + 8} ${ay - 25}a25 25 0 1 0 17 32a21 21 0 0 1-17-32z" fill="var(--cena-astro)"/>${[[70, -22], [128, 6], [176, -26], [40, 34]].map(([x, y]) => `<circle class="estrela" cx="${ax + x}" cy="${ay + y}" r="2.6" fill="var(--cena-astro)"/>`).join("")}`
+    : `<circle class="astro" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="25" fill="var(--cena-astro)"/>`;
+  return `<svg width="${largura}" height="${total}" viewBox="0 0 ${L.toFixed(1)} ${fim.toFixed(1)}" aria-hidden="true" focusable="false">
+    ${astro}${(FUNDOS[v.cenario] ?? FUNDOS.simples)(x0, l)}${chao}
+    <path d="M${L} ${livre ? -5 : 20}V${fim}H${L - Math.min(l * 0.62, 330) * (fim + 5) / 235}Z" fill="var(--cena-sombra)" fill-opacity=".94"/>
+    <g transform="translate(${livre ? x0 + Math.max(0, (flor - x0 - 210) * 0.45) : flor > 240 ? (flor - 206) * 0.5 : flor - 210} 105)"><g class="onibus-lado">${desenharLateral(v)}</g></g>
     ${v.mascote ? `<image href="mascote/ola.svg" x="${flor}" y="28" width="${larguraFlor}" height="198"/>` : ""}</svg>`;
 }
