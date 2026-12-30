@@ -10,6 +10,7 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100dvh;padding-bottom:calc(var(--abas) + var(--rodape));background:var(--fundo);color:var(--tinta);font:1.125rem/1.5 var(--texto);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 :root:has(dialog[open]){overflow:hidden}
+.nao-abriu{margin:0;padding:1rem 1.125rem;background:var(--escuro);color:#fff}
 .miolo{width:100%;max-width:60rem;margin-inline:auto;padding-inline:max(1.125rem,env(safe-area-inset-left))}
 h1,h2,legend,label[for],.principal,.marca,.legenda{font-family:var(--titulo);font-weight:var(--peso-titulo)}
 h1{font-size:clamp(1.9rem,8.4vw,3.25rem);line-height:1.05;margin:0 0 .4rem;text-wrap:balance}
@@ -100,6 +101,8 @@ textarea{font-size:1rem;resize:vertical;overflow-wrap:anywhere}
 .convite-montar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 1.4rem;margin:.4rem 0 0}
 .convite-montar[hidden]{display:none}
 .convite-montar a{display:inline-flex;align-items:center;min-height:3rem;font-weight:600}
+.avisar-erro{min-height:3rem}
+.relato-texto{padding:.7rem .9rem;border:2px solid var(--linha);border-radius:var(--canto);overflow-wrap:anywhere;white-space:pre-line}
 .convite-montar .no-texto{min-height:3rem;font-weight:400;color:var(--suave)}
 .montar-link{display:inline-flex;align-items:center;margin:0 0 1.2rem;text-decoration:none}
 .recentes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin-top:.7rem}

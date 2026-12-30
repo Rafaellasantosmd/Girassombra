@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Girassombra</title>
+<title>Girassombra: de que lado do ônibus sentar para pegar menos sol</title>
 <meta name="description" content="Veja de que lado do ônibus sentar para pegar menos sol, pela linha, pelo trecho e pelo horário. Rio de Janeiro.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffd12e">
@@ -10,9 +10,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="mascote/cabeca.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="mascote/icone-192.png">
+<link rel="canonical" href="https://rafaellasantosmd.github.io/Girassombra/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Girassombra">
+<meta property="og:url" content="https://rafaellasantosmd.github.io/Girassombra/">
 <meta property="og:title" content="Girassombra">
-<meta property="og:description" content="De que lado do ônibus sentar para pegar menos sol.">
+<meta property="og:description" content="De que lado do ônibus sentar para pegar menos sol, no Rio de Janeiro.">
 <meta property="og:image" content="https://rafaellasantosmd.github.io/Girassombra/mascote/cartao.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Girassol de óculos escuros ao lado do nome Girassombra">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Grandstander:wght@700&family=Lilita+One&display=swap">
 <link rel="stylesheet" href="estilo.css">
@@ -28,6 +37,9 @@
   <a href="#viagens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>Viagens</a>
   <a href="#ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M19 7h1M4 17h1M12 17h8"/><circle cx="15.5" cy="7" r="3"/><circle cx="8.5" cy="17" r="3"/></svg>Ajustes</a>
 </nav>
+
+<noscript><p class="nao-abriu">O Girassombra faz a conta no seu aparelho e precisa do JavaScript ligado.</p></noscript>
+<p id="nao-abriu" class="nao-abriu" role="alert" hidden>O site não abriu por inteiro. Confira a internet e recarregue. Se continuar, atualize o navegador ou tente em outro.</p>
 
 <main id="conteudo" tabindex="-1">
   <section id="tela-buscar" aria-labelledby="titulo-buscar">
@@ -198,6 +210,7 @@
           <p id="ressalva" hidden></p>
           <p id="nuvens" hidden><span></span><a href="https://open-meteo.com">Previsão: Open-Meteo</a></p>
         </div>
+        <button type="button" id="avisar-erro" class="no-texto avisar-erro" aria-haspopup="dialog">O sol bateu do outro lado? Avise</button>
       </div>
       <div id="blocos">
         <section class="miolo" id="bloco-horarios" aria-labelledby="titulo-horarios">
@@ -305,12 +318,16 @@
       <p>Supõe céu aberto e ônibus no horário. Não conta prédios, morros nem túneis. Ainda falta conferir em viagens de verdade.</p>
       <h2>Privacidade</h2>
       <p>Suas viagens, lugares e ajustes ficam só neste aparelho. Quem recebe um link seu vê os lugares daquela viagem.</p>
-      <p>Em “Por endereço”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não recebe nada disso, e os lugares só ficam neste aparelho se você tocar em “Guardar” ou “Salvar este lugar”. Pela linha, nada é enviado.</p>
+      <p>Em “Por endereço”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não recebe nada disso, e os lugares só ficam neste aparelho se você tocar em “Guardar” ou “Salvar este lugar”. Pela linha, a conta é feita no aparelho e a viagem não é enviada.</p>
+      <p>Como em qualquer site, quem entrega as páginas, as letras, o mapa e a previsão recebe o seu endereço de internet (IP): GitHub, Google Fonts, jsDelivr, OpenFreeMap e Open-Meteo. O OpenFreeMap também sabe qual região do mapa você abriu.</p>
+      <p>O site não tem anúncio, cadastro nem medição de visitas.</p>
       <h2>Fontes</h2>
       <p>Previsão de nuvens: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0). Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles e OpenStreetMap.</p>
       <p>Caminhos e endereços: <a href="https://transitous.org/sources/">Transitous</a>, serviço voluntário, e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
       <h2>Contato</h2>
-      <p>Achou um erro ou precisa falar com o projeto? <a href="https://github.com/Rafaellasantosmd/Girassombra/issues">Abra um aviso no GitHub</a>. O <a href="https://github.com/Rafaellasantosmd/Girassombra">código do site</a> também está lá.</p>
+      <p>O Girassombra é um projeto independente, sem vínculo com a Prefeitura nem com as empresas de ônibus.</p>
+      <button type="button" id="sobre-avisar" class="secundario" aria-haspopup="dialog">Avisar um erro</button>
+      <p>O <a href="https://github.com/Rafaellasantosmd/Girassombra">código do site</a> está no GitHub.</p>
     </div></div>
   </section>
 </main>
@@ -336,6 +353,21 @@
     <div class="campo"><label for="lugar-apelido">Outro nome</label><input type="text" id="lugar-apelido" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Academia, casa da vó"></div>
     <button class="principal" type="submit">Salvar</button>
   </form>
+</dialog>
+
+<dialog id="folha-relato" class="folha" aria-labelledby="relato-titulo">
+  <div class="folha-corpo">
+    <div class="folha-topo"><h2 id="relato-titulo"></h2><button type="button" class="folha-fechar">Fechar</button></div>
+    <div class="folha-rolagem">
+    <p id="relato-dica" class="dica"></p>
+    <div id="relato-viagem">
+      <p>Estes dados vão junto, para achar o erro:</p>
+      <p id="relato-texto" class="relato-texto"></p>
+      <button type="button" class="secundario" id="relato-copiar">Copiar estes dados</button>
+    </div>
+    </div>
+    <a id="relato-abrir" class="principal" target="_blank" rel="noopener"></a>
+  </div>
 </dialog>
 
 <dialog id="folha-volta" class="folha" aria-labelledby="volta-titulo">
@@ -366,6 +398,8 @@
     <p>Linhas e pontos: SMTR, Prefeitura do Rio, <a href="https://www.data.rio">data.rio</a> (CC BY 4.0). Bairros: Instituto Pereira Passos. <span id="data-dados"></span></p>
   </div>
 </footer>
-<script type="module" src="app.js"></script>
+<script>/* navegador antigo ou arquivo que não chegou: diz o que houve em vez de deixar a tela morta */function naoAbriu(){document.getElementById("nao-abriu").hidden=false;document.documentElement.removeAttribute("data-novo")}/* quem aceita módulos mas não conhece algum comando cai aqui, não no onerror */addEventListener("error",(e)=>{if(e.error instanceof SyntaxError)naoAbriu()})</script>
+<script nomodule>naoAbriu()</script>
+<script type="module" src="app.js" onerror="naoAbriu()"></script>
 </body>
 </html>

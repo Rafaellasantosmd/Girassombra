@@ -8,7 +8,7 @@ let pedido = null, feitoEm = 0;
 export async function ceuFechado(local) {
   if (!pedido || Date.now() - feitoEm > 36e5) {
     feitoEm = Date.now();
-    pedido = fetch(FONTE, { signal: AbortSignal.timeout(6000) }).then((r) => { if (!r.ok) throw new Error(`previsão: ${r.status}`); return r.json(); });
+    pedido = fetch(FONTE, { signal: AbortSignal.timeout?.(6000) }).then((r) => { if (!r.ok) throw new Error(`previsão: ${r.status}`); return r.json(); });
     pedido.catch(() => { pedido = null; });
   }
   const { hourly } = await pedido;

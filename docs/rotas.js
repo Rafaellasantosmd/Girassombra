@@ -32,11 +32,21 @@ const PESO_DA_TROCA = 5;
 
 /** @type {Map<string, {em:number, resposta:Promise<any>}>} */
 const recentes = new Map();
+/** O serviço recusou por excesso de pedidos. */
+export class Cheio extends Error {}
+/** Depois de uma recusa, espera um minuto antes de pedir de novo, para não piorar. */
+const PAUSA = 6e4;
+let parado = 0;
 /** @param {string} caminho @param {Record<string,string>} q */
 function pedir(caminho, q) {
   const url = `${API}/${caminho}?${new URLSearchParams(q)}`, antes = recentes.get(url);
   if (antes && Date.now() - antes.em < DEZ_MINUTOS) return antes.resposta;
-  const resposta = fetch(url, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error(`Transitous: ${r.status}`); return r.json(); });
+  if (Date.now() < parado) return Promise.reject(new Cheio("Transitous: em pausa"));
+  const resposta = fetch(url, { signal: AbortSignal.timeout?.(20000) }).then((r) => {
+    if (r.status === 429 || r.status === 503) { parado = Date.now() + PAUSA; throw new Cheio(`Transitous: ${r.status}`); }
+    if (!r.ok) throw new Error(`Transitous: ${r.status}`);
+    return r.json();
+  });
   recentes.set(url, { em: Date.now(), resposta });
   resposta.catch(() => recentes.delete(url));
   if (recentes.size > 30) recentes.delete(/** @type {string} */ (recentes.keys().next().value));

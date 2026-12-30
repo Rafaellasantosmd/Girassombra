@@ -104,7 +104,7 @@ function terminar() {
 }
 function pular() {
   vibrar(6);
-  if (primeiraVez) { sair(inicio()); avisar("Tudo certo. Dá para montar depois, em Ajustes, “Deixe do seu jeito”."); return; }
+  if (primeiraVez) { sair(inicio()); /* o convite embaixo do botão já diz onde montar */ if ($("convite-montar").hidden) avisar("Tudo certo. Dá para montar depois, em Ajustes, “Deixe do seu jeito”."); return; }
   if (vindoDoSite) { memoria.gravar(CHAVE, "visto"); history.go(-passos() - 1); return; }
   sair(`${inicio()}#ajustes`);
 }

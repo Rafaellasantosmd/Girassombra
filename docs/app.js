@@ -3,7 +3,7 @@ import { calcularViagem, distancia, motivoSemSol, posicaoDoSol } from "./calculo
 import { buscaPorTipo, desembarques, paradaMaisPerto, tipoDaLinha } from "./dados.js";
 import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
 import { descreverSol } from "./ceu.js";
-import { buscarEndereco } from "./rotas.js";
+import { buscarEndereco, Cheio } from "./rotas.js";
 import { abrirCaminhos, ehCaminho, prepararCaminhos } from "./caminhos.js";
 import { ladosDoDia, mudaQuando, naOutraEpoca, noRio, quandoVolta, situacao, sugerirVolta } from "./horarios.js";
 import { comAgora, ehAgora, escreverLink, lerLink, semAgora } from "./link.js";
@@ -18,6 +18,7 @@ import { prepararAjustes } from "./ajustes.js";
 import { aoMudarLugares, apelidoDe, lugares, prepararLugares, salvarLugar } from "./lugares.js";
 import { prepararMontar } from "./montar.js";
 import { prepararInstalar } from "./instalar.js";
+import { abrirRelato, prepararRelato } from "./relato.js";
 
 const CHAVE = "girassombra:viagem", CHAVE_RECENTES = "girassombra:recentes", CHAVE_VOLTA = "girassombra:volta";
 const porcento = (n) => `${Math.round(n * 100)}%`;
@@ -81,7 +82,7 @@ function criarBusca(id, { nota, desenhar, aoEscolher, vazio, fora, limite = 6 })
       lista.replaceChildren(...achados.map(opcao));
     } catch (e) {
       console.error(e);
-      if (campo.value === texto && !b.escolhido) { contagem.textContent = ""; b.erro("A busca de endereço não respondeu. Tente de novo ou use o bairro ou um ponto de ônibus."); }
+      if (campo.value === texto && !b.escolhido) { contagem.textContent = ""; b.erro(e instanceof Cheio ? "A busca de endereço está cheia agora. Espere um minuto, ou use o bairro ou um ponto de ônibus." : "A busca de endereço não respondeu. Tente de novo ou use o bairro ou um ponto de ônibus."); }
     }
   }
   campo.addEventListener("input", () => { b.erro(""); listar(); });
@@ -596,6 +597,11 @@ function compartilhar() {
   const { m, local } = atual, [dia, hora] = local.split("T"), { lado } = calcularViagem(m.pontos, noRio(local));
   repassar(`${TEXTOS[lado][0]}. ${m.texto}, em ${dataBR(dia)} às ${hora}.`, semAgora(atual.endereco));
 }
+/** Só vai o que a pessoa vê na folha. Na estimativa por endereço, os dois lugares ficam de fora. */
+function avisarErro() {
+  const { m, local } = atual, [dia, hora] = local.split("T"), { lado } = calcularViagem(m.pontos, noRio(local));
+  abrirRelato(`${m.reta ? "Estimativa pela direção geral" : m.texto}\nSaída: ${dataBR(dia)} às ${hora}\nResposta do site: ${TEXTOS[lado][0]}`);
+}
 /** A volta quase nunca é na hora da ida, e o sol muda de lado. Por isso pergunta. */
 function perguntarVolta() {
   $("volta-hora").value = sugerirVolta(atual.local.slice(11), memoria.ler(CHAVE_VOLTA)?.hora);
@@ -637,6 +643,7 @@ $("onde-estou").addEventListener("click", () => {
 $("inverter").addEventListener("click", () => { const [a, b] = [buscaOrigem.escolhido, buscaDestino.escolhido]; vibrar(); buscaOrigem.marcar(b); buscaDestino.marcar(a); });
 $("viagem").addEventListener("submit", enviar);
 $("compartilhar").addEventListener("click", compartilhar);
+$("avisar-erro").addEventListener("click", avisarErro);
 $("ver-volta").addEventListener("click", perguntarVolta);
 prepararFolha($("folha-volta"));
 $("volta-hora").addEventListener("input", dizerDiaDaVolta);
@@ -669,6 +676,7 @@ mostrarSalvos();
 for (const [id, b] of [["origem", buscaOrigem], ["destino", buscaDestino]]) $(`salvar-${id}`).addEventListener("click", () => salvarLugar(b.escolhido));
 prepararAjustes();
 prepararMontar();
+prepararRelato();
 prepararCaminhos({ abrirResultado, estimar, usarLinha() { $("modo-linha").checked = true; trocarModo(); ir("#"); } });
 comecar((h) => (ehCaminho(h) ? "caminhos" : lerLink(h) !== null || (h === "#resultado" && atual !== null) ? "resultado" : null));
 prepararInstalar();

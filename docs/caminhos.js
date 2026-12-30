@@ -4,7 +4,7 @@ import { descreverSol } from "./ceu.js";
 import { noRio, situacao } from "./horarios.js";
 import { comAgora, ehAgora, escreverCaminho, lerCaminho, semAgora, viagemDoCaminho } from "./link.js";
 import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
-import { buscarCaminhos, menosSol, solDoCaminho } from "./rotas.js";
+import { buscarCaminhos, Cheio, menosSol, solDoCaminho } from "./rotas.js";
 import { acharTrecho } from "./viagem.js";
 import { $, agoraNoRio, animar, botao, criar, dataBR, diaFalado, repassar, vibrar } from "./base.js";
 import { aoEntrar, ir, trocarEndereco } from "./telas.js";
@@ -72,6 +72,9 @@ async function corrigir(c) {
   c.numero = t.linha.numero;
   if (t.m) { c.m = t.m; c.destino = t.destino; c.circular = t.circular; c.pontos = t.m.pontos; c.sol = calcularViagem(t.m.pontos, c.saida); } else if (t.mudou) { c.mudou = true; c.sol = null; }
 }
+const porQueFalhou = (e) => (e instanceof Cheio ? "O serviço que acha os caminhos está cheio agora. Espere um minuto e tente de novo."
+  : !navigator.onLine ? "Você está sem internet. A busca de caminhos precisa dela."
+  : "A busca de caminhos não respondeu. Pode ser a sua internet ou o serviço, que é voluntário.");
 async function procurar() {
   const este = atual, meu = ++pedido;
   mostrar("carregando");
@@ -86,7 +89,7 @@ async function procurar() {
     mostrar("pronto");
   } catch (e) {
     console.error(e);
-    if (meu === pedido) mostrar("falha", String(e.message).includes("400") ? SEM_HORARIO : "A busca de caminhos não respondeu. Pode ser a sua internet ou o serviço, que é voluntário.");
+    if (meu === pedido) mostrar("falha", String(e.message).includes("400") ? SEM_HORARIO : porQueFalhou(e));
   }
 }
 

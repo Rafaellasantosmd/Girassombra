@@ -37,6 +37,7 @@ Não há dependências para instalar nem etapa de build.
 | `docs/ajustes.js`, `preferencias.js`, `temas.js`, `cena.js`, `icones.js` | Ajustes, cores com contraste garantido e desenhos |
 | `docs/seletor.js`, `cores.js` | Seletor de cores e as contas dele |
 | `docs/viagens.js`, `instalar.js`, `sw.js` | Viagens guardadas, instalação e uso sem internet |
+| `docs/relato.js` | Aviso de erro. O endereço do formulário fica no começo do arquivo. Sem ele, o aviso vai pelo GitHub |
 | `docs/montar.js`, `montar.css` | Tela de montar o site em etapas, com visualizador |
 | `docs/mascotes.js`, `mascotes/`, `mascote/` | Nomes, falas e desenhos dos mascotes. `mascote/` é o girassol, o ícone e o cartão. O girassol sai de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
@@ -44,7 +45,7 @@ Não há dependências para instalar nem etapa de build.
 | `scripts/itinerarios.mjs` | Completa as linhas com o mapa oficial de itinerários |
 | `complemento/` | Linhas que faltam no arquivo da Prefeitura |
 | `DESIGN.md` | Regras de cor, letra, mascote e escrita |
-| `testes/` | Testes do cálculo e dos dados |
+| `testes/` | Testes do cálculo, dos dados e do site |
 
     npm test        # testes
     npm run tipos   # confere os tipos escritos nos comentários
@@ -75,6 +76,8 @@ Para gerar no computador, baixe e abra o [GTFS da SMTR](https://dados.mobilidade
 - Bairros: Instituto Pereira Passos, Prefeitura do Rio.
 - Previsão de nuvens: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Mapa: [OpenFreeMap](https://openfreemap.org), OpenMapTiles e OpenStreetMap.
+
+O Girassombra é independente, sem vínculo com a Prefeitura nem com as empresas de ônibus. A Transitous e a Open-Meteo são gratuitas só para uso não comercial: com anúncio ou cobrança, é preciso trocar ou contratar.
 
 ## Licença
 
