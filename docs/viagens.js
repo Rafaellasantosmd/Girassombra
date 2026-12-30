@@ -1,9 +1,9 @@
 // Viagens guardadas: lista com a resposta de agora, atalhos no começo do site e ficha de edição.
 import { calcularViagem } from "./calculo.js";
-import { ICONES, CORES_VIAGEM, desenharIcone } from "./icones.js";
+import { ICONES, CORES_VIAGEM, desenharIcone, tintasDaViagem } from "./icones.js";
 import { $, abrirFolha, agoraNoRio, avisar, botao, comDesenho, criar, memoria, prepararFolha, texto, vibrar } from "./base.js";
 import { carregarViagem } from "./viagem.js";
-import { escreverLink } from "./link.js";
+import { escreverLink, lerCaminho, linkDoCaminho } from "./link.js";
 import { noRio } from "./horarios.js";
 import { aoEntrar, ir } from "./telas.js";
 
@@ -23,6 +23,11 @@ export function validarViagens(lista) {
 let viagens = validarViagens(memoria.ler(CHAVE));
 export const todas = () => viagens;
 export const igual = (viagem) => viagens.find((t) => JSON.stringify(t.viagem) === JSON.stringify(viagem));
+/** Nome e cores da viagem guardada, para o mapa. null se não está guardada. */
+export function corDa(viagem) {
+  const t = igual(viagem);
+  return t ? { nome: t.nome, ...tintasDaViagem(t.cor) } : null;
+}
 const ouvintes = [];
 export const aoMudarViagens = (f) => { ouvintes.push(f); };
 function guardar(lista) {
@@ -49,6 +54,8 @@ function quando(t) {
 
 async function responder(t, caixa, resumo) {
   let lado = "", frase;
+  // A busca por endereço usa um serviço voluntário, então só consulta quando a pessoa abre.
+  if (t.viagem.modo === "caminho") { caixa.textContent = `Ver os ônibus ${t.hora ? `das ${t.hora}` : "de agora"}`; return; }
   try {
     const m = await carregarViagem(t.viagem, t), local = quando(t);
     if (m) {
@@ -64,19 +71,30 @@ async function responder(t, caixa, resumo) {
 
 async function abrir(t) {
   vibrar();
+  if (t.viagem.modo === "caminho") {
+    const h = linkDoCaminho(t.viagem, quando(t));
+    if (lerCaminho(h)) ir(h); else avisar("Esta viagem veio com erro. Procure de novo e guarde outra vez.");
+    return;
+  }
   let m = null;
   try { m = await carregarViagem(t.viagem, t); } catch { avisar("Não deu para abrir esta viagem. Confira a internet e tente de novo."); return; }
   if (!m) { avisar("Esta viagem mudou nos dados da Prefeitura. Procure de novo e guarde outra vez."); ir("#"); return; }
+  // Os pontos podem ter mudado de posição na linha. Sem acertar aqui, a resposta não saberia que já está guardada.
+  if (JSON.stringify(m.viagem) !== JSON.stringify(t.viagem)) guardar(viagens.map((x) => (x === t ? { ...t, viagem: m.viagem } : x)));
   ir(escreverLink(m.viagem, quando(t), m.nomes));
 }
 
+/** Quadradinho com o ícone na cor da viagem. */
+export function ladrilho(icone, cor) {
+  const l = comDesenho(desenharIcone(icone), "ladrilho"), t = tintasDaViagem(cor);
+  Object.assign(l.style, { background: t.cor, color: t.tinta });
+  return l;
+}
 function cartao(t, editavel) {
   const resposta = criar("span", { class: "resposta-curta" }, "Calculando…");
   const resumo = criar("small", {}, t.resumo);
   const partes = editavel ? [criar("b", {}, t.nome), resumo, resposta] : [criar("b", {}, t.nome), resposta];
-  const b = botao({ class: "ir" }, () => abrir(t), comDesenho(desenharIcone(t.icone), "ladrilho"), criar("span", {}, ...partes));
-  b.firstChild.style.background = CORES_VIAGEM[t.cor][1];
-  b.firstChild.style.color = ["amarelo", "laranja", "rosa"].includes(t.cor) ? "#12181f" : "#ffffff";
+  const b = botao({ class: "ir" }, () => abrir(t), ladrilho(t.icone, t.cor), criar("span", {}, ...partes));
   responder(t, resposta, resumo);
   return criar("li", {}, b, ...(editavel ? [botao({ class: "editar", id: `editar-${t.id}`, "aria-label": `Editar ${t.nome}` }, () => abrirFicha(t), "Editar")] : []));
 }
@@ -89,6 +107,10 @@ function listar() {
 
 /* ---------- ficha ---------- */
 let emEdicao = null;
+const marcado = (nome) => document.querySelector(`input[name="ficha-${nome}"]:checked`)?.value;
+/** Viagem nova já vem com uma cor que as outras não usam. */
+const corLivre = () => ["azul", ...Object.keys(CORES_VIAGEM)].find((c) => !viagens.some((t) => t.cor === c)) ?? "azul";
+const mostrarPrevia = () => $("ficha-previa").replaceChildren(ladrilho(marcado("icone"), marcado("cor")));
 export function abrirFicha(t) {
   emEdicao = t;
   const nova = !viagens.includes(t);
@@ -97,22 +119,24 @@ export function abrirFicha(t) {
   $("ficha-hora").value = t.hora ?? "";
   $("ficha-resumo").textContent = t.resumo;
   for (const [nome, valor] of [["icone", t.icone], ["cor", t.cor]]) document.querySelector(`input[name="ficha-${nome}"][value="${valor}"]`).checked = true;
+  mostrarPrevia();
   $("ficha-mais").hidden = nova;
   $("ficha-subir").disabled = viagens.indexOf(t) < 1;
   abrirFolha($("ficha"));
 }
-export const novaFicha = (m) => abrirFicha({ id: `v${Date.now().toString(36)}`, nome: "", resumo: texto(m.texto, 160), icone: "estrela", cor: "azul", viagem: m.viagem, nomes: m.nomes });
+export const novaFicha = (m) => abrirFicha({ id: `v${Date.now().toString(36)}`, nome: "", resumo: texto(m.texto, 160), icone: "estrela", cor: corLivre(), viagem: m.viagem, ...(m.viagem.modo !== "caminho" && { nomes: m.nomes }) });
 
 export function prepararViagens() {
   const op = (nome, id, rotulo, desenho) => criar("label", { class: "amostra" }, criar("input", { type: "radio", name: `ficha-${nome}`, id: `ficha-${nome}-${id}`, value: id }), comDesenho(desenho, "desenho"), criar("span", { class: "nome" }, rotulo));
   $("ficha-icones").append(...Object.entries(ICONES).map(([id, [n]]) => op("icone", id, n, desenharIcone(id))));
   $("ficha-cores").append(...Object.entries(CORES_VIAGEM).map(([id, [n, c]]) => op("cor", id, n, `<svg viewBox="0 0 44 44" width="40" height="40"><circle cx="22" cy="22" r="19" fill="${c}"/></svg>`)));
   prepararFolha($("ficha"));
+  $("ficha-form").addEventListener("change", mostrarPrevia);
   const fechar = (lista, aviso, acao) => { $("ficha").close(); guardar(lista); avisar(aviso, acao); };
   $("ficha-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const { hora, ...resto } = emEdicao, nova = !viagens.includes(emEdicao);
-    const pronta = { ...resto, nome: texto($("ficha-nome").value, 40) || "Viagem", icone: document.querySelector('input[name="ficha-icone"]:checked').value, cor: document.querySelector('input[name="ficha-cor"]:checked').value, ...(ehHora($("ficha-hora").value) && { hora: $("ficha-hora").value }) };
+    const pronta = { ...resto, nome: texto($("ficha-nome").value, 40) || "Viagem", icone: marcado("icone"), cor: marcado("cor"), ...(ehHora($("ficha-hora").value) && { hora: $("ficha-hora").value }) };
     vibrar(15);
     fechar(nova ? [pronta, ...viagens].slice(0, LIMITE) : viagens.map((t) => (t === emEdicao ? pronta : t)), nova ? `“${pronta.nome}” guardada.` : "Viagem atualizada.");
   });

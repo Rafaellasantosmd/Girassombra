@@ -13,7 +13,7 @@ import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFal
 import { aoEntrar, comecar, ir, rotaAtual, trocarEndereco } from "./telas.js";
 import { mascoteAtual, prefs } from "./preferencias.js";
 import { POSE_POR_SITUACAO } from "./mascotes.js";
-import { aoMudarViagens, igual, novaFicha, prepararViagens, todas } from "./viagens.js";
+import { abrirFicha, aoMudarViagens, corDa, igual, ladrilho, novaFicha, prepararViagens, todas } from "./viagens.js";
 import { prepararAjustes } from "./ajustes.js";
 import { prepararMontar } from "./montar.js";
 import { prepararInstalar } from "./instalar.js";
@@ -402,6 +402,8 @@ function mostrarGuardar() {
   $("guardar-viagem").hidden = !compartilhavel();
   $("guardar-viagem").setAttribute("aria-pressed", Boolean(guardada));
   $("guardar-texto").textContent = guardada ? "Guardada" : "Guardar";
+  $("resumo-viagem").hidden = !guardada;
+  $("resumo-viagem").replaceChildren(...(guardada ? [ladrilho(guardada.icone, guardada.cor), criar("b", {}, guardada.nome)] : []));
   $("nota-local").hidden = compartilhavel() || !atual.m.reta;
 }
 
@@ -480,13 +482,14 @@ function cenaDoMapa(r) {
   const { m, local } = atual, [a, b] = [m.pontos[0], m.pontos.at(-1)];
   return {
     pedacos: m.reta ? [] : [{ pontos: m.pontos, lados: r.segmentos }], sol: posicaoDoSol(noRio(local), a.lat, a.lon),
+    viagem: corDa(m.viagem),
     pinos: [{ texto: m.reta ? "Saída" : "Suba", lugar: a }, { texto: m.reta ? "Chegada" : "Desça", lugar: b, ancora: "top" }],
   };
 }
 function mostrarLegenda(r) {
   const { m, local } = atual;
   $("legenda-mapa").textContent = m.reta ? "Sem o caminho do ônibus, esta resposta é uma estimativa pela direção geral." : "Caminho do ônibus entre os seus pontos.";
-  $("cores").replaceChildren(...(m.reta ? [] : legenda(r.segmentos)));
+  $("cores").replaceChildren(...(m.reta ? [] : legenda(r.segmentos, corDa(m.viagem))));
   $("sol-mapa").textContent = descreverSol(cenaDoMapa(r).sol, local.split("T")[1]);
 }
 async function mostrarMapa() {
@@ -541,8 +544,14 @@ $("viagem").addEventListener("submit", enviar);
 $("compartilhar").addEventListener("click", compartilhar);
 $("ver-volta").addEventListener("click", verVolta);
 $("ver-caminhos").addEventListener("click", () => abrirCaminhos(...atual.m.lugares, atual.local));
-$("guardar-viagem").addEventListener("click", () => { const g = igual(atual.m.viagem); if (g) { ir("#viagens"); } else novaFicha(atual.m); });
-aoMudarViagens(mostrarGuardar);
+$("guardar-viagem").addEventListener("click", () => { const g = igual(atual.m.viagem); if (g) abrirFicha(g); else novaFicha(atual.m); });
+aoMudarViagens(() => {
+  mostrarGuardar();
+  if (rotaAtual() !== "resultado" || !atual) return;
+  const r = calcularViagem(atual.m.pontos, noRio(atual.local));
+  mostrarLegenda(r);
+  atualizarMapa(cenaDoMapa(r));
+});
 aoEntrar("resultado", entrarNoResultado);
 for (const rota of ["buscar", "caminhos", "viagens", "ajustes"]) aoEntrar(rota, soltarMapa);
 aoEntrar("buscar", mostrarRecentes);

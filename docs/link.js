@@ -27,6 +27,14 @@ export function escreverCaminho(de, para, quando) {
   const lugar = (/** @type {Lugar} */ l) => [l.lat.toFixed(5), l.lon.toFixed(5), l.nome.replaceAll("~", " "), l.bairro].join("~");
   return `#${new URLSearchParams({ sai: lugar(de), chega: lugar(para), quando })}`;
 }
+/** Busca guardada: os mesmos textos do endereço, sem a hora. @param {Lugar} de @param {Lugar} para */
+export function viagemDoCaminho(de, para) {
+  const p = new URLSearchParams(escreverCaminho(de, para, "").slice(1));
+  return { modo: "caminho", sai: p.get("sai") ?? "", chega: p.get("chega") ?? "" };
+}
+/** @param {{sai:string, chega:string}} v @param {string} quando */
+export const linkDoCaminho = ({ sai, chega }, quando) => `#${new URLSearchParams({ sai, chega, quando })}`;
+
 /** @param {string} texto @returns {{de:Lugar, para:Lugar, local:string}|null} null se não for uma busca de caminho no Rio */
 export function lerCaminho(texto) {
   const p = new URLSearchParams(texto.replace(/^#/, "")), local = p.get("quando") ?? "";

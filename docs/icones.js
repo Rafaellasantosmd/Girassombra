@@ -11,4 +11,6 @@ export const ICONES = {
   lua: ["Noite", "M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10Z"],
 };
 export const CORES_VIAGEM = { amarelo: ["Amarelo", "#ffc91f"], laranja: ["Laranja", "#ff7a1a"], rosa: ["Rosa", "#ff5c9e"], roxo: ["Roxo", "#7b2fc0"], azul: ["Azul", "#1b5fd0"], turquesa: ["Turquesa", "#0f8f86"], verde: ["Verde", "#23803a"], preto: ["Preto", "#23202e"] };
+/** Cor da viagem e a cor do texto que se lê em cima dela. @param {string} id */
+export const tintasDaViagem = (id) => ({ cor: (CORES_VIAGEM[id] ?? CORES_VIAGEM.azul)[1], tinta: ["amarelo", "laranja", "rosa"].includes(id) ? "#12181f" : "#ffffff" });
 export const desenharIcone = (id) => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="${(ICONES[id] ?? ICONES.estrela)[1]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

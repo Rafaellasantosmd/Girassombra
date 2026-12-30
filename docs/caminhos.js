@@ -2,12 +2,13 @@
 import { calcularViagem, posicaoDoSol } from "./calculo.js";
 import { descreverSol } from "./ceu.js";
 import { noRio } from "./horarios.js";
-import { escreverCaminho, lerCaminho } from "./link.js";
-import { abrirMapa, fecharMapa, legenda } from "./mapa.js";
+import { escreverCaminho, lerCaminho, viagemDoCaminho } from "./link.js";
+import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
 import { buscarCaminhos, menosSol, solDoCaminho } from "./rotas.js";
 import { acharTrecho } from "./viagem.js";
 import { $, animar, botao, criar, diaFalado, vibrar } from "./base.js";
 import { aoEntrar, ir, trocarEndereco } from "./telas.js";
+import { abrirFicha, aoMudarViagens, corDa, igual, ladrilho, novaFicha } from "./viagens.js";
 import { prefs } from "./preferencias.js";
 
 const LADOS = { esquerdo: "Sente do lado esquerdo", direito: "Sente do lado direito", "tanto-faz": "Tanto faz o lado", "sem-sol": "Sem sol nessa hora" };
@@ -27,6 +28,32 @@ export function abrirCaminhos(de, para, quando) {
   atual = { de, para, local: quando, endereco: enderecoDe(de, para, quando) };
   noMapa = 0;
   ir(atual.endereco);
+}
+
+/* ---------- guardar ---------- */
+/** null se um dos lugares é a localização do aparelho, que não fica guardada. */
+const viagem = () => (atual.de.aqui || atual.para.aqui || !lerCaminho(atual.endereco) ? null : viagemDoCaminho(atual.de, atual.para));
+function mostrarGuardar() {
+  const v = viagem(), t = v && igual(v);
+  $("caminhos-guardar").hidden = !v;
+  $("caminhos-guardar").setAttribute("aria-pressed", Boolean(t));
+  $("caminhos-guardar-texto").textContent = t ? "Guardada" : "Guardar esta viagem";
+  $("caminhos-sem-guardar").hidden = Boolean(v);
+  $("caminhos-viagem").hidden = !t;
+  $("caminhos-viagem").replaceChildren(...(t ? [ladrilho(t.icone, t.cor), criar("b", {}, t.nome)] : []));
+}
+function guardar() {
+  vibrar();
+  const v = viagem(), t = igual(v);
+  if (t) abrirFicha(t); else novaFicha({ texto: `De ${atual.de.nome} até ${atual.para.nome}`, viagem: v });
+}
+const cores = (cena) => legenda(cena.pedacos.flatMap((p) => p.lados), cena.viagem);
+function repintar() {
+  mostrarGuardar();
+  if (!$("caixa-mapa").closest("#lista-caminhos")) return;
+  const cena = cenaDe(atual.lista[noMapa]);
+  $("cores-caminho").replaceChildren(...cores(cena));
+  atualizarMapa(cena);
 }
 
 /* ---------- busca ---------- */
@@ -62,6 +89,7 @@ async function procurar() {
 function mostrar(estado, motivo) {
   const { de, para, local: quando, lista } = atual, [dia, hora] = quando.split("T");
   soltarMapa();
+  mostrarGuardar();
   $("caminhos-resumo").textContent = `De ${de.nome} até ${para.nome}, saindo ${diaFalado(dia)} às ${hora}`;
   $("caminhos-carregando").hidden = estado !== "carregando";
   const vazio = estado === "pronto" && !lista.length;
@@ -125,7 +153,8 @@ function cenaDe(c) {
   const ultimo = conducoes.at(-1);
   pinos.push({ texto: "Desça", lugar: ultimo.pontos.at(-1) ?? ultimo.ate, ancora: "top" });
   const { lat, lon } = conducoes[0].de;
-  return { pedacos, pinos, sol: posicaoDoSol(conducoes[0].saida, lat, lon) };
+  const v = viagem();
+  return { pedacos, pinos, viagem: v && corDa(v), sol: posicaoDoSol(conducoes[0].saida, lat, lon) };
 }
 async function porNoMapa(i) {
   soltarMapa();
@@ -135,12 +164,14 @@ async function porNoMapa(i) {
   b.textContent = "Fechar o mapa";
   b.after(caixaDoMapa());
   caixaDoMapa().hidden = false;
-  $("cores-caminho").replaceChildren(...legenda(cena.pedacos.flatMap((p) => p.lados)));
+  $("cores-caminho").replaceChildren(...cores(cena));
   $("sol-caminho").textContent = descreverSol(cena.sol, relogio.format(c.pernas.find((p) => p.tipo === "conducao").saida));
   $("erro-mapa-caminho").textContent = "Carregando o mapa…";
   try {
     await abrirMapa($("mapa-caminho"), cena, () => meu === pedidoDeMapa);
-    if (meu === pedidoDeMapa) $("erro-mapa-caminho").textContent = "";
+    if (meu !== pedidoDeMapa) return;
+    $("erro-mapa-caminho").textContent = "";
+    atualizarMapa(cenaDe(c)); // a pessoa pode ter guardado enquanto o mapa carregava
   } catch (e) {
     if (meu !== pedidoDeMapa) return;
     console.error(e);
@@ -168,6 +199,8 @@ export function prepararCaminhos(acoes) {
   for (const rota of ["buscar", "resultado", "viagens", "ajustes"]) aoEntrar(rota, () => { if ($("caixa-mapa").closest("#lista-caminhos")) soltarMapa(); });
   $("caminhos-antes").addEventListener("click", () => mudarHora(-30));
   $("caminhos-depois").addEventListener("click", () => mudarHora(30));
+  $("caminhos-guardar").addEventListener("click", guardar);
+  aoMudarViagens(() => { if (atual?.de && !$("tela-caminhos").hidden) repintar(); });
   $("caminhos-de-novo").addEventListener("click", procurar);
   $("caminhos-linha").addEventListener("click", () => usarLinha());
   $("caminhos-estimar").addEventListener("click", () => estimar(atual.de, atual.para, atual.local, atual.endereco));

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { calcularViagem, distancia } from "../docs/calculo.js";
 import { abrirSentido, desembarques, lugarDaParada, paradaMaisPerto, paradasDaViagem, pontosDaLinha, pontosEmReta, viagemDeVolta } from "../docs/dados.js";
 import { ladosDoDia, mudaQuando, naOutraEpoca, noRio } from "../docs/horarios.js";
-import { escreverLink, lerLink, selo } from "../docs/link.js";
+import { escreverLink, lerCaminho, lerLink, linkDoCaminho, selo, viagemDoCaminho } from "../docs/link.js";
 
 const RIO = { lat: -22.9, lon: -43.3 }, NORTE = { lat: -22.8, lon: -43.3 };
 const pasta = new URL("../docs/dados/linha/", import.meta.url);
@@ -69,4 +69,12 @@ test("paradas da viagem acompanham o tempo do trajeto, também em linha circular
     assert.ok(Math.abs(q.at(-1).t - (p.at(-1).t - p[0].t)) < 1);
   }
   assert.equal(paradaMaisPerto(s, [2, 5, 9], lugarDaParada(s, 5)).i, 5);
+});
+
+test("a busca por endereço guardada abre igual, em outra hora", () => {
+  const de = { nome: "Rua do Catete 202", bairro: "Catete", lat: -22.926123456, lon: -43.176654321, achado: true }, para = { nome: "Maracanã", bairro: "", lat: -22.91, lon: -43.23 };
+  const v = JSON.parse(JSON.stringify(viagemDoCaminho(de, para))), lido = lerCaminho(linkDoCaminho(v, "2026-12-30T08:00"));
+  assert.deepEqual([lido.de.nome, lido.de.bairro, lido.de.lat, lido.para.nome, lido.local], ["Rua do Catete 202", "Catete", -22.92612, "Maracanã", "2026-12-30T08:00"]);
+  assert.deepEqual(viagemDoCaminho(lido.de, lido.para), v, "reaberta, continua sendo a mesma viagem guardada");
+  assert.equal(lerCaminho(linkDoCaminho({ modo: "caminho", sai: "x", chega: "y" }, "2026-12-30T08:00")), null);
 });

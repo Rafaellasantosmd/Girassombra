@@ -14,12 +14,19 @@ export const TRACOS = {
 };
 
 /** Itens da legenda, só dos traços que aparecem. @param {string[]} lados */
-export const legenda = (lados) => Object.entries(TRACOS).filter(([l]) => lados.includes(l)).map(([, t]) => {
+export const legenda = (lados, viagem) => [...Object.entries(TRACOS).filter(([l]) => lados.includes(l)).map(([, t]) => {
   const li = criar("li"), traco = (cor, largura, mais = "") => `<path d="M4 6h28" stroke="${cor}" stroke-width="${largura}" stroke-linecap="round"${mais}/>`;
   li.innerHTML = `<svg width="36" height="12" aria-hidden="true">${t.pontilhado ? traco("#fff", 8) + traco(t.cor, 4, ' stroke-dasharray="0 7"') : traco("#fff", 10) + traco(t.cor, 6) + (t.miolo ? traco("#fff", 1.6) : "")}</svg>`;
   li.append(t.nome);
   return li;
-});
+}), ...(viagem ? [daViagem(viagem)] : [])];
+/** A cor da pessoa é um contorno, separado do traço por branco, para não ser lida como lado do sol. */
+function daViagem({ nome, cor }) {
+  const li = criar("li");
+  li.innerHTML = `<svg width="36" height="20" aria-hidden="true"><path d="M9 10h18" stroke="${cor}" stroke-width="18" stroke-linecap="round"/><path d="M9 10h18" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg>`;
+  li.append(`Contorno: ${nome}`);
+  return li;
+}
 
 /**
  * @typedef {{lat:number, lon:number}} Lugar
@@ -27,6 +34,7 @@ export const legenda = (lados) => Object.entries(TRACOS).filter(([l]) => lados.i
  * @property {{pontos:Lugar[], lados:string[]}[]} pedacos  lados[i] é o traço entre o ponto i e o seguinte
  * @property {{texto:string, lugar:Lugar, ancora?:string}[]} pinos
  * @property {{altura:number, direcao:number}} sol
+ * @property {{nome:string, cor:string, tinta:string}|null} [viagem]  se o caminho está guardado, a cor que a pessoa escolheu
  */
 
 /** Quanto aumentar os desenhos no celular em "Site para computador" (ver index.html). */
@@ -94,11 +102,20 @@ function seta() {
   return g.getImageData(0, 0, 24, 24);
 }
 
+function pintarViagem(viagem) {
+  const caixa = mapa.getContainer();
+  for (const [k, x] of [["--pino", viagem?.cor], ["--pino-tinta", viagem?.tinta]]) if (x) caixa.style.setProperty(k, x); else caixa.style.removeProperty(k);
+  if (!mapa.getLayer("contorno")) return;
+  mapa.setPaintProperty("contorno", "line-color", viagem?.cor ?? "#fff");
+  mapa.setLayoutProperty("contorno", "visibility", viagem ? "visible" : "none");
+}
+
 /** Troca as cores e a posição do sol sem abrir o mapa de novo. Devolve false se não há mapa pronto. @param {Cena} cena */
 export function atualizarMapa(cena) {
   const fonte = mapa?.getSource("trajeto");
   if (!fonte) return false;
   fonte.setData(linhasPorLado(cena.pedacos));
+  pintarViagem(cena.viagem);
   solzinho.olheiro.disconnect();
   solzinho.olheiro = new ResizeObserver(() => moverSol(cena.sol));
   solzinho.olheiro.observe(solzinho.caixa);
@@ -136,6 +153,7 @@ export async function abrirMapa(caixa, cena, aindaVale) {
   m.addControl(new gl.NavigationControl({ showCompass: false }), "bottom-left");
   for (const { texto, lugar, ancora = "bottom" } of cena.pinos) new gl.Marker({ element: criar("div", { class: "pino" }, texto), anchor: ancora }).setLngLat([lugar.lon, lugar.lat]).addTo(m);
   porSol(caixa, cena.sol);
+  pintarViagem(cena.viagem);
   // Só o estilo é indispensável. Um pedaço de mapa que falhe depois não derruba o resto.
   await new Promise((certo, errado) => {
     const limite = setTimeout(() => errado(new Error("O mapa demorou demais")), 20000);
@@ -150,6 +168,7 @@ export async function abrirMapa(caixa, cena, aindaVale) {
   const camada = (id, filter, paint) => m.addLayer({ id, type: "line", source: "trajeto", filter, layout, paint });
   const z = tela();
   const largura = (n) => ["interpolate", ["linear"], ["zoom"], 10, n * 0.7 * z, 15, n * 1.25 * z];
+  camada("contorno", ["!", andando], { "line-color": "#fff", "line-width": largura(17) });
   camada("borda", ["!", andando], { "line-color": "#fff", "line-width": largura(10) });
   camada("borda-a-pe", andando, { "line-color": "#fff", "line-width": largura(7) });
   for (const [lado, t] of Object.entries(TRACOS)) {
@@ -158,4 +177,5 @@ export async function abrirMapa(caixa, cena, aindaVale) {
     if (t.miolo) camada(`${lado}-miolo`, so, { "line-color": "#fff", "line-width": largura(1.4) });
   }
   m.addLayer({ id: "setas", type: "symbol", source: "trajeto", filter: ["!", andando], layout: { "symbol-placement": "line", "symbol-spacing": 90 * z, "icon-image": "seta", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.55 * z, 15, 0.85 * z] } });
+  pintarViagem(cena.viagem);
 }
