@@ -1,11 +1,12 @@
 // Telas de ajustes: aparência, leitura, preferências, instalar, guardados e sobre.
-import { TEMAS, calcularCores } from "./temas.js";
+import { TEMAS } from "./temas.js";
 import { CENARIOS, FAIXAS, desenharCena, desenharLateral } from "./cena.js";
 import { posicaoDoSol } from "./calculo.js";
 import { $, animar, agoraNoRio, avisar, botao, comDesenho, criar, memoria, telaLarga, toque, vibrar } from "./base.js";
 import { BLOCOS, CORES, FAMILIAS, OPCOES, PADRAO, TITULO, aoMudar, aplicar, coresDoTema, desfazer, mudar, podeDesfazer, prefs, validar } from "./preferencias.js";
 import { acrescentar, aoMudarViagens, apagarTodas, todas, validarViagens } from "./viagens.js";
 import { aoEntrar } from "./telas.js";
+import { seletorDeCor, notaDaCor } from "./seletor.js";
 
 const PRONTOS = [
   ["Original", {}],
@@ -62,13 +63,7 @@ function aoDigitar(input, campo) {
   input.addEventListener("input", () => { mudar({ [campo]: input.value }, { junta: mexendo }); mexendo = true; });
   input.addEventListener("change", () => { mexendo = false; });
 }
-function seletorDeCor(campo, rotulo) {
-  const input = criar("input", { type: "color", id: `v-${campo}` });
-  aoDigitar(input, campo);
-  sincronias.push((v) => { input.value = v[campo]; });
-  return criar("label", { class: "cor-livre" }, input, criar("span", {}, rotulo));
-}
-const comOutraCor = (campo, legenda) => { const g = grupo(campo, legenda, (c) => bolinha(c), "cores-lista", CORES); g.append(seletorDeCor(campo, "Outra cor")); return g; };
+const comOutraCor = (campo, legenda) => { const g = grupo(campo, legenda, (c) => bolinha(c), "cores-lista", CORES); g.append(seletorDeCor(campo, "Outra cor", legenda)); return g; };
 function chave(campo, rotulo, dica) {
   const input = criar("input", { type: "checkbox", role: "switch", id: `v-${campo}` });
   input.addEventListener("change", () => { mudar({ [campo]: input.checked }); vibrar(); });
@@ -97,8 +92,7 @@ function montarAparencia() {
   const minhas = criar("div", { class: "campo minhas-cores" }, seletorDeCor("corCeu", "Céu e topo"), seletorDeCor("corSombra", "Sombra e botões"), criar("p", { class: "dica", id: "nota-cor" }));
   sincronias.push((v) => {
     minhas.hidden = v.tema !== "meu";
-    const real = calcularCores(v.corCeu, v.corSombra, false, v.contraste)["--azul"];
-    minhas.lastChild.textContent = real === v.corSombra ? "Essas cores têm contraste para ler." : "A segunda cor ficou mais escura nos botões e textos, para dar para ler.";
+    minhas.lastChild.textContent = notaDaCor("corSombra", v.corSombra);
   });
 
   const partes = {

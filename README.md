@@ -33,6 +33,7 @@ Não há dependências para instalar nem etapa de build.
 | `docs/app.js`, `mapa.js`, `clima.js` | Busca, resultado, mapa e previsão de nuvens |
 | `docs/telas.js`, `base.js` | Navegação entre telas e peças usadas por todas |
 | `docs/ajustes.js`, `preferencias.js`, `temas.js`, `cena.js`, `icones.js` | Ajustes, cores com contraste garantido e desenhos |
+| `docs/seletor.js`, `cores.js` | Seletor de cores e as contas dele |
 | `docs/viagens.js`, `instalar.js`, `sw.js` | Viagens guardadas, instalação e uso sem internet |
 | `docs/mascote/` | O mascote. Os desenhos saem de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
