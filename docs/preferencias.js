@@ -16,7 +16,7 @@ export const OPCOES = {
   cantos: { reto: "Retos", medio: "Suaves", redondo: "Bem redondos" },
   tamanho: { normal: "Normal", grande: "Grande", enorme: "Enorme" },
   mascote: { ...Object.fromEntries(MASCOTES.map((m) => [m.id, m.nome])), nenhum: "Sem mascote" },
-  comecar: { linha: "Pela linha", reta: "De onde para onde" },
+  comecar: { linha: "Pela linha", reta: "Por endereço" },
   abrir: { buscar: "Buscar", viagens: "Minhas viagens" },
 };
 // "mascote" já foi sim ou não, e um visual pronto o desligava sem avisar. Valor antigo não é um id, então cai no padrão e o mascote volta.

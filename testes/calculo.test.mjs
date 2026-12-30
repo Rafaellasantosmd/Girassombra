@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { posicaoDoSol, rumo, ladoDoSol, calcularViagem } from "../docs/calculo.js";
+import { posicaoDoSol, motivoSemSol, rumo, ladoDoSol, calcularViagem } from "../docs/calculo.js";
 import { abrirSentido, desembarques, pontosDaLinha, pontosEmReta } from "../docs/dados.js";
 
 const RIO = { lat: -22.9, lon: -43.3 };
@@ -72,4 +72,20 @@ test("todas as linhas publicadas calculam sem erro, de ponta a ponta", () => {
     assert.ok(r.sol.esquerdo + r.sol.direito <= 1.0001, numero);
     perto(r.trechos.reduce((x, t) => x + t.fracao, 0), 1, 0.001);
   }
+});
+
+test("o sol fica a menos de 0,05 grau do calculado pela NASA (Horizons, ponto -22,9 -43,2)", () => {
+  for (const [quando, direcao, altura] of [
+    ["2026-12-30T11:00Z", 102.6729, 36.2638], ["2026-12-30T19:00Z", 256.7881, 34.1712],
+    ["2027-03-20T12:00Z", 68.9508, 40.643], ["2027-06-21T18:00Z", 312.7148, 25.382],
+  ]) {
+    const s = posicaoDoSol(new Date(quando), -22.9, -43.2);
+    perto(s.direcao, direcao, 0.05);
+    perto(s.altura, altura, 0.05);
+  }
+});
+
+test("sem sol, diz só o motivo que vale", () => {
+  const sol = (hora, min = 0) => posicaoDoSol(new Date(Date.parse(`2026-12-30T${hora}:00-03:00`) + min * 6e4), RIO.lat, RIO.lon);
+  for (const [hora, motivo] of [["03:00", "antes"], ["21:00", "depois"], ["05:15", "baixo"], ["18:35", "baixo"]]) assert.equal(motivoSemSol(sol(hora), sol(hora, 5)), motivo, hora);
 });

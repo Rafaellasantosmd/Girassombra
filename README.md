@@ -7,7 +7,7 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 ## O que faz
 
 - **Pela linha:** 513 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce. Dá para achar o ponto pelo nome ou pela localização.
-- **De onde para onde:** de um endereço a outro, mostra os ônibus e BRTs, as trocas e o lado em cada um. Trem, metrô e VLT ainda não entram. Precisa de internet. Se a busca falhar, sobra a estimativa pela direção geral.
+- **Por endereço:** de um endereço a outro, mostra os ônibus e BRTs, as trocas e o lado em cada um. Trem, metrô e VLT ainda não entram. Precisa de internet. Se a busca falhar, sobra a estimativa pela direção geral.
 - **Em outra hora:** o lado em cada hora do dia, até quando a resposta vale e se ela muda na outra época do ano.
 - **Volta e link:** calcula a viagem de volta com um toque e compartilha a resposta pronta.
 - **Minhas viagens:** guarda viagens e mostra o lado de cada uma sem precisar abrir.

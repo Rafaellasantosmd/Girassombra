@@ -1,5 +1,5 @@
 // Busca e resultado. As outras telas ficam em viagens.js, ajustes.js e instalar.js.
-import { calcularViagem, distancia, posicaoDoSol } from "./calculo.js";
+import { calcularViagem, distancia, motivoSemSol, posicaoDoSol } from "./calculo.js";
 import { desembarques, paradaMaisPerto } from "./dados.js";
 import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
 import { descreverSol } from "./ceu.js";
@@ -9,7 +9,7 @@ import { ladosDoDia, mudaQuando, naOutraEpoca, noRio } from "./horarios.js";
 import { escreverLink, lerLink } from "./link.js";
 import { linhas, locais, sentidosDa, montarLinha, montarReta, pertoDemais, carregarViagem } from "./viagem.js";
 import { ceuFechado } from "./clima.js";
-import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFalado, memoria, parado, prepararFolha, semAcento, vibrar } from "./base.js";
+import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFalado, memoria, parado, prepararFolha, semAcento, telaLarga, vibrar } from "./base.js";
 import { aoEntrar, comecar, ir, rotaAtual, trocarEndereco } from "./telas.js";
 import { mascoteAtual, prefs } from "./preferencias.js";
 import { POSE_POR_SITUACAO } from "./mascotes.js";
@@ -138,6 +138,8 @@ async function escolherLinha(l) {
   escolherSentido(0);
   $("resto").hidden = false;
   animar($("resto"), "surge");
+  // Só quando a pessoa acabou de escolher: no celular, sobe para caberem a linha, os pontos e o botão.
+  if (document.activeElement?.closest("#escolhido-linha") && !telaLarga()) $("escolhido-linha").scrollIntoView({ block: "start", behavior: parado() ? "auto" : "smooth" });
 }
 const sentidoAtual = () => trajeto.sentidos[trajeto.i];
 function escolherSentido(i) {
@@ -215,7 +217,7 @@ function trocarQuando() {
 
 function mostrarRecentes() {
   const ids = memoria.ler(CHAVE_RECENTES), achadas = (Array.isArray(ids) ? ids : []).map((id) => dados.linhas.find((l) => l.id === id)).filter(Boolean).slice(0, 4);
-  $("lista-recentes").replaceChildren(...achadas.map((l) => criar("li", {}, botao({ class: "ficha-linha", "aria-label": `Linha ${l.numero}, ${l.nome}` }, () => { vibrar(); buscaLinha.marcar(l); }, l.numero))));
+  $("lista-recentes").replaceChildren(...achadas.map((l) => criar("li", {}, botao({ class: "ficha-linha", "aria-label": `Linha ${l.numero}, ${l.nome}` }, () => { vibrar(); buscaLinha.marcar(l); $("escolhido-linha").querySelector(".trocar").focus({ preventScroll: true }); }, l.numero))));
   $("recentes").hidden = !achadas.length || Boolean(buscaLinha.escolhido);
 }
 
@@ -245,9 +247,10 @@ function lerFormulario() {
   for (const [b, t] of [[buscaOrigem, "Escolha de onde você sai."], [buscaDestino, "Escolha para onde você vai."]]) {
     if (!b.escolhido) { b.erro(t); b.campo.focus(); return null; }
   }
-  if (distancia(buscaOrigem.escolhido, buscaDestino.escolhido) < 400) {
+  const metros = distancia(buscaOrigem.escolhido, buscaDestino.escolhido);
+  if (metros < 400) {
     buscaDestino.marcar(null);
-    buscaDestino.erro("Os dois lugares ficam a menos de 400 m. Dá para ir andando.");
+    buscaDestino.erro(metros < 20 ? "Você escolheu o mesmo lugar duas vezes." : "Os dois lugares ficam a menos de 400 m. Dá para ir andando.");
     buscaDestino.campo.focus();
     return null;
   }
@@ -278,8 +281,9 @@ const TEXTOS = {
   esquerdo: ["Sente do lado esquerdo", "É o lado do motorista, olhando para a frente do ônibus."],
   direito: ["Sente do lado direito", "É o lado oposto ao do motorista, olhando para a frente do ônibus."],
   "tanto-faz": ["Tanto faz o lado", "Os dois lados pegam quase o mesmo sol nesta viagem."],
-  "sem-sol": ["Não vai ter sol", "Nesse horário o sol já se pôs, ainda não nasceu ou está baixo demais. Escolha o lugar que quiser."],
+  "sem-sol": ["Não vai ter sol", ""],
 };
+const SEM_SOL = { antes: "O sol ainda não nasceu", depois: "O sol já se pôs", baixo: "O sol está baixo demais para bater nos bancos" };
 const CURTO = { esquerdo: "Esquerdo", direito: "Direito", "tanto-faz": "Tanto faz", "sem-sol": "Sem sol" };
 const PASSA = { esquerdo: "o melhor lado passa a ser o esquerdo", direito: "o melhor lado passa a ser o direito", "tanto-faz": "tanto faz o lado", "sem-sol": "já não tem sol" };
 const EPOCA = { esquerdo: "o melhor lado é o esquerdo", direito: "o melhor lado é o direito", "tanto-faz": "tanto faz o lado", "sem-sol": "não tem sol" };
@@ -349,7 +353,8 @@ function mostrarResultado(soHora) {
   volta.href = atual.voltar ?? "#";
   volta.lastChild.textContent = deCaminhos ? "Voltar aos caminhos" : "Mudar a viagem";
   const { m, local } = atual, r = calcularViagem(m.pontos, noRio(local)), [dia, hora] = local.split("T");
-  estado("pronto", ...TEXTOS[r.lado]);
+  const [titulo, explica] = TEXTOS[r.lado];
+  estado("pronto", titulo, explica || `${SEM_SOL[porQueSemSol(m, local)]}. Escolha o lugar que quiser.`);
   $("etiqueta-reta").hidden = !m.reta;
   $("ver-caminhos").hidden = !m.reta || deCaminhos;
   $("onibus").innerHTML = desenharOnibus(r.lado);
@@ -360,6 +365,7 @@ function mostrarResultado(soHora) {
   $("resumo-titulo").textContent = `${m.titulo}, ${diaFalado(dia)} às ${hora}`;
   $("resumo-de").textContent = m.nomes[0];
   $("resumo-ate").textContent = m.nomes[1];
+  $("aviso-inteira").hidden = !m.inteira;
   $("ressalva").hidden = !m.ressalva;
   $("ressalva").textContent = m.ressalva;
 
@@ -378,6 +384,10 @@ function mostrarResultado(soHora) {
   mostrarLegenda(r);
 }
 
+function porQueSemSol({ pontos }, local) {
+  const saida = noRio(local), [a, b] = [pontos[0], pontos.at(-1)];
+  return motivoSemSol(posicaoDoSol(saida, a.lat, a.lon), posicaoDoSol(new Date(saida.getTime() + (b.t - a.t) * 1000), b.lat, b.lon));
+}
 function mostrarMascote() {
   const mascote = mascoteAtual();
   $("fala").hidden = !mascote;
@@ -402,7 +412,7 @@ function mostrarHorarios(lado, soHora) {
   $("epoca").textContent = epoca ? `Em ${epoca.mes}, nesta mesma hora, ${EPOCA[epoca.lado]}.` : "";
   // Depois do pôr do sol, a tabela que interessa é a de amanhã.
   const tabela = lado === "sem-sol" && hora > "12:00" ? new Date(Date.parse(`${dia}T12:00Z`) + 864e5).toISOString().slice(0, 10) : dia;
-  $("dia-tabela").textContent = `Toque para ver a resposta saindo ${diaFalado(tabela)} em cada hora.`;
+  $("dia-tabela").textContent = `Toque em uma hora para ver a resposta de ${diaFalado(tabela).replace(/^em /, "")}.`;
   const horas = ladosDoDia(m.pontos, tabela).map((h) => ({ ...h, quando: `${tabela}T${h.hora}`, nome: h.hora }));
   if (tabela === dia && !horas.some((h) => h.hora === hora)) horas.push({ hora, lado, quando: local, nome: hora });
   horas.sort((a, b) => a.hora.localeCompare(b.hora));
@@ -423,7 +433,7 @@ function mostrarSol(r, nova) {
   $("barras").replaceChildren(...["esquerdo", "direito"].map((l) => {
     const cheio = criar("i");
     cheio.style.width = porcento(r.sol[l]);
-    return criar("div", { class: "barra" }, criar("span", {}, `Lado ${l}`), criar("span", {}, `${porcento(r.sol[l])} da viagem`), criar("div", { class: "trilho", "aria-hidden": "true" }, r.sol[l] > 0 ? cheio : ""));
+    return criar("div", { class: "barra" }, criar("span", {}, `Lado ${l}`), criar("span", {}, `${porcento(r.sol[l])} da viagem`), criar("div", { class: "trilho", "aria-hidden": "true" }, Math.round(r.sol[l] * 100) > 0 ? cheio : ""));
   }));
   if (nova) animar($("barras"), "chegando");
   const total = m.pontos.at(-1).t - m.pontos[0].t, minutos = (s) => Math.round(s / 60);

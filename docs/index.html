@@ -50,7 +50,7 @@
         <fieldset class="segmentos">
           <legend class="so-leitor">Como você quer procurar</legend>
           <label><input type="radio" name="modo" id="modo-linha" value="linha" checked><span>Pela linha</span></label>
-          <label><input type="radio" name="modo" id="modo-reta" value="reta"><span>De onde para onde</span></label>
+          <label><input type="radio" name="modo" id="modo-reta" value="reta"><span>Por endereço</span></label>
         </fieldset>
 
         <div id="bloco-linha">
@@ -181,6 +181,7 @@
         <div class="resumo">
           <p id="resumo-titulo"></p>
           <p class="de-ate"><span><span class="so-leitor">De </span><span id="resumo-de"></span></span><span><span class="so-leitor">até </span><span id="resumo-ate"></span></span></p>
+          <p id="aviso-inteira" hidden>Esta resposta vale para a linha inteira. Se você sobe ou desce no meio do caminho, mude a viagem e escolha os seus pontos.</p>
           <p id="ressalva" hidden></p>
           <p id="nuvens" hidden><span></span><a href="https://open-meteo.com">Previsão: Open-Meteo</a></p>
         </div>
@@ -292,7 +293,7 @@
       <p>Supõe céu aberto e ônibus no horário. Não conta prédios, morros nem túneis. Ainda falta conferir em viagens de verdade.</p>
       <h2>Privacidade</h2>
       <p>Suas viagens e ajustes ficam só neste aparelho. Quem recebe um link seu vê os lugares daquela viagem.</p>
-      <p>Em “De onde para onde”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não guarda nada disso. Pela linha, nada é enviado.</p>
+      <p>Em “Por endereço”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não guarda nada disso. Pela linha, nada é enviado.</p>
       <h2>Fontes</h2>
       <p>Previsão de nuvens: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0). Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles e OpenStreetMap.</p>
       <p>Caminhos e endereços: <a href="https://transitous.org/sources/">Transitous</a>, serviço voluntário, e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
@@ -321,7 +322,7 @@
     <div class="folha-rolagem">
       <p id="ficha-resumo" class="dica"></p>
       <div class="campo"><label for="ficha-nome">Nome</label><input type="text" id="ficha-nome" maxlength="40" autocomplete="off" placeholder="Como você chama essa viagem?"></div>
-      <div class="campo"><label for="ficha-hora">Hora de sempre, se tiver</label><p id="ficha-hora-dica" class="dica">Vazio responde para a hora em que você abrir.</p><input type="time" id="ficha-hora" aria-describedby="ficha-hora-dica"></div>
+      <div class="campo"><label for="ficha-hora">Hora de sempre, se tiver</label><p id="ficha-hora-dica" class="dica">Se deixar vazio, vale a hora em que você abrir.</p><input type="time" id="ficha-hora" aria-describedby="ficha-hora-dica"></div>
       <fieldset class="campo"><legend>Ícone</legend><div id="ficha-icones" class="amostras icones"></div></fieldset>
       <fieldset class="campo"><legend>Cor</legend><div id="ficha-cores" class="amostras cores-lista"></div></fieldset>
       <div id="ficha-mais" class="botoes"><button type="button" class="secundario" id="ficha-subir">Subir na lista</button><button type="button" class="secundario perigo" id="ficha-apagar">Apagar</button></div>

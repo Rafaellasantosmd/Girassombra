@@ -8,8 +8,8 @@ export const MASCOTES = [
     "descricao": "Girassol de óculos escuros rosa em um vaso com ondas de calçadão.",
     "falas": {
       "inicio": "Qual ônibus você vai pegar?",
-      "esquerdo": "Vá do lado esquerdo. Tem mais sombra.",
-      "direito": "Vá do lado direito. Tem mais sombra.",
+      "esquerdo": "Sente do lado esquerdo. Tem mais sombra.",
+      "direito": "Sente do lado direito. Tem mais sombra.",
       "tanto-faz": "Os dois lados pegam quase o mesmo sol.",
       "sem-sol": "Sem sol nesse horário. Escolha qualquer lugar.",
       "erro": "Não consegui a resposta. Tente de novo."

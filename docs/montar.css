@@ -41,7 +41,9 @@
 .mini-corpo{display:none}
 /* A fala só aparece na etapa do mascote, porque cobre parte do cenário e do ônibus. */
 #tela-montar:not([data-etapa="1"]) .mini-balao{display:none}
-.mini-balao{position:absolute;right:44%;top:.6rem;max-width:min(52%,15rem);padding:.45rem .8rem;background:#fff;color:#12181f;border:3px solid #1d1430;border-radius:1.1rem;font-weight:600;font-size:1rem;line-height:1.25}
+/* A fala fica no lugar do título, acima do ônibus, para não cobrir o letreiro. */
+#tela-montar[data-etapa="1"] .mini:has(.mini-balao:not([hidden]))>.topo>.mini-titulo{visibility:hidden}
+.mini-balao{position:absolute;right:42%;bottom:63%;width:max-content;max-width:min(56%,15rem);padding:.45rem .8rem;background:#fff;color:#12181f;border:3px solid #1d1430;border-radius:1.1rem;font-weight:600;font-size:1rem;line-height:1.25}
 .mini-balao::before{content:"";position:absolute;right:-.6rem;top:50%;width:1rem;height:1rem;background:#fff;border:solid #1d1430;border-width:3px 3px 0 0;rotate:45deg;translate:0 -50%}
 @media(min-height:34rem){
   .montar-topo{position:sticky;top:0}

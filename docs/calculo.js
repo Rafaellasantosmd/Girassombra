@@ -34,7 +34,7 @@ export function posicaoDoSol(quando, lat, lon) {
   const dias = quando.getTime() / 86400000 - 10957.5; // desde 1/1/2000, 12h UTC
   const anomalia = (357.5291 + 0.98560028 * dias) * RAD;
   const centro = 1.9148 * Math.sin(anomalia) + 0.02 * Math.sin(2 * anomalia) + 0.0003 * Math.sin(3 * anomalia);
-  const longitude = anomalia + (centro + 102.9372 + 180) * RAD;
+  const longitude = anomalia + (centro + 102.9372 + 0.0000470935 * dias + 180) * RAD;
   const inclinacao = 23.4393 * RAD;
   const declinacao = Math.asin(Math.sin(inclinacao) * Math.sin(longitude));
   const ascensao = Math.atan2(Math.sin(longitude) * Math.cos(inclinacao), Math.cos(longitude));
@@ -51,6 +51,13 @@ export function rumo(a, b) {
   const y = Math.sin(dl) * Math.cos(f2);
   const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
   return (Math.atan2(y, x) / RAD + 360) % 360;
+}
+
+/** Por que não há sol nos bancos. @param {Sol} saida @param {Sol} chegada @returns {"antes"|"depois"|"baixo"} */
+export function motivoSemSol(saida, chegada) {
+  const ABAIXO = -0.8; // a borda de cima do sol some no horizonte
+  if (saida.altura > ABAIXO || chegada.altura > ABAIXO) return "baixo";
+  return saida.direcao < 180 ? "antes" : "depois";
 }
 
 /** Distância em metros. @param {Lugar} a @param {Lugar} b */
