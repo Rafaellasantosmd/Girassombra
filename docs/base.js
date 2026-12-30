@@ -75,6 +75,15 @@ export function avisar(t, acao) {
   relogio = setTimeout(tentar, acao ? 10000 : 4500);
 }
 
+/** Abre o compartilhar do aparelho ou copia o link. @param {string} texto @param {string} endereco parte depois do # */
+export async function repassar(texto, endereco) {
+  const url = location.href.split("#")[0] + endereco;
+  if (navigator.share) {
+    try { await navigator.share({ title: "Girassombra", text: texto, url }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(`${texto} ${url}`); avisar("Link copiado. É só colar na conversa."); } catch { avisar("Este navegador não deixou copiar. Copie o endereço da página."); }
+}
+
 /* ---------- folhas que sobem de baixo ---------- */
 export function abrirFolha(d) {
   d.style.removeProperty("--puxada");

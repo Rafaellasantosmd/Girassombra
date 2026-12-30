@@ -10,7 +10,13 @@ export const ICONES = {
   pata: ["Bicho", "M12 12c3 0 6 4 5 7-1 2-3 1-5 1s-4 1-5-1c-1-3 2-7 5-7ZM5 11v-1M9 7V6M15 7V6M19 11v-1"], estrela: ["Favorita", "M12 3l2.7 6 6.3.700-4.7 4.3 1.3 6.5L12 17.2 6.4 20.5l1.3-6.5L3 9.7 9.3 9z"],
   lua: ["Noite", "M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10Z"],
 };
+import { contraste } from "./temas.js";
 export const CORES_VIAGEM = { amarelo: ["Amarelo", "#ffc91f"], laranja: ["Laranja", "#ff7a1a"], rosa: ["Rosa", "#ff5c9e"], roxo: ["Roxo", "#7b2fc0"], azul: ["Azul", "#1b5fd0"], turquesa: ["Turquesa", "#0f8f86"], verde: ["Verde", "#23803a"], preto: ["Preto", "#23202e"] };
-/** Cor da viagem e a cor do texto que se lê em cima dela. @param {string} id */
-export const tintasDaViagem = (id) => ({ cor: (CORES_VIAGEM[id] ?? CORES_VIAGEM.azul)[1], tinta: ["amarelo", "laranja", "rosa"].includes(id) ? "#12181f" : "#ffffff" });
+const ehHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/.test(c);
+export const corValida = (c) => Object.hasOwn(CORES_VIAGEM, c) || ehHex(c);
+/** Cor da viagem e a cor do texto que se lê em cima dela. @param {string} id nome da lista ou "#rrggbb" */
+export function tintasDaViagem(id) {
+  const cor = ehHex(id) ? id : (CORES_VIAGEM[id] ?? CORES_VIAGEM.azul)[1];
+  return { cor, tinta: contraste("#ffffff", cor) >= 4.5 ? "#ffffff" : "#12181f" };
+}
 export const desenharIcone = (id) => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="${(ICONES[id] ?? ICONES.estrela)[1]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

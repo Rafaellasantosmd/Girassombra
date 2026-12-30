@@ -1,12 +1,12 @@
 // Tela "de tal até tal": opções de ônibus, com as trocas e o lado em cada um.
 import { calcularViagem, posicaoDoSol } from "./calculo.js";
 import { descreverSol } from "./ceu.js";
-import { noRio } from "./horarios.js";
-import { escreverCaminho, lerCaminho, viagemDoCaminho } from "./link.js";
+import { noRio, situacao } from "./horarios.js";
+import { comAgora, ehAgora, escreverCaminho, lerCaminho, semAgora, viagemDoCaminho } from "./link.js";
 import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
 import { buscarCaminhos, menosSol, solDoCaminho } from "./rotas.js";
 import { acharTrecho } from "./viagem.js";
-import { $, animar, botao, criar, diaFalado, vibrar } from "./base.js";
+import { $, agoraNoRio, animar, botao, criar, dataBR, diaFalado, repassar, vibrar } from "./base.js";
 import { aoEntrar, ir, trocarEndereco } from "./telas.js";
 import { abrirFicha, aoMudarViagens, corDa, igual, ladrilho, novaFicha } from "./viagens.js";
 import { prefs } from "./preferencias.js";
@@ -18,14 +18,14 @@ const local = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_P
 const minutos = (n) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ""}`);
 
 let abrirResultado, usarLinha, estimar;
-/** {de, para, local, endereco, lista}. lista só existe depois que a resposta chega. */
+/** {de, para, local, agora, visto, endereco, lista}. lista só existe depois que a resposta chega. */
 let atual = null, pedido = 0, noMapa = 0, pedidoDeMapa = 0;
 
 /** O endereço da página leva os lugares, para o voltar e o recarregar funcionarem. A localização do aparelho fica de fora. */
-const enderecoDe = (de, para, quando) => (de.aqui || para.aqui ? "#caminhos" : escreverCaminho(de, para, quando));
+const enderecoDe = (de, para, quando, agora) => (de.aqui || para.aqui ? "#caminhos" : comAgora(escreverCaminho(de, para, quando), agora));
 export const ehCaminho = (h) => lerCaminho(h) !== null || (h === "#caminhos" && atual !== null);
-export function abrirCaminhos(de, para, quando) {
-  atual = { de, para, local: quando, endereco: enderecoDe(de, para, quando) };
+export function abrirCaminhos(de, para, quando, agora = false) {
+  atual = { de, para, local: quando, agora, visto: agoraNoRio(), endereco: enderecoDe(de, para, quando, agora) };
   noMapa = 0;
   ir(atual.endereco);
 }
@@ -33,19 +33,24 @@ export function abrirCaminhos(de, para, quando) {
 /* ---------- guardar ---------- */
 /** null se um dos lugares é a localização do aparelho, que não fica guardada. */
 const viagem = () => (atual.de.aqui || atual.para.aqui || !lerCaminho(atual.endereco) ? null : viagemDoCaminho(atual.de, atual.para));
+const hora = () => atual.local.slice(11);
 function mostrarGuardar() {
-  const v = viagem(), t = v && igual(v);
-  $("caminhos-guardar").hidden = !v;
+  const v = viagem(), t = v && igual(v, hora());
+  $("caminhos-acoes").hidden = !v;
   $("caminhos-guardar").setAttribute("aria-pressed", Boolean(t));
-  $("caminhos-guardar-texto").textContent = t ? "Guardada" : "Guardar esta viagem";
+  $("caminhos-guardar-texto").textContent = t ? "Guardada" : "Guardar";
   $("caminhos-sem-guardar").hidden = Boolean(v);
   $("caminhos-viagem").hidden = !t;
   $("caminhos-viagem").replaceChildren(...(t ? [ladrilho(t.icone, t.cor), criar("b", {}, t.nome)] : []));
 }
 function guardar() {
   vibrar();
-  const v = viagem(), t = igual(v);
-  if (t) abrirFicha(t); else novaFicha({ texto: `De ${atual.de.nome} até ${atual.para.nome}`, viagem: v });
+  const v = viagem(), t = igual(v, hora());
+  if (t) abrirFicha(t); else novaFicha({ texto: `De ${atual.de.nome} até ${atual.para.nome}`, viagem: v }, atual.agora ? undefined : hora());
+}
+function compartilhar() {
+  const [dia, h] = atual.local.split("T");
+  repassar(`Ônibus de ${atual.de.nome} até ${atual.para.nome}, saindo em ${dataBR(dia)} às ${h}, com o lado que pega menos sol.`, semAgora(atual.endereco));
 }
 const cores = (cena) => legenda(cena.pedacos.flatMap((p) => p.lados), cena.viagem);
 function repintar() {
@@ -86,11 +91,18 @@ async function procurar() {
 }
 
 /* ---------- tela ---------- */
+/** O dia falado e a faixa envelhecem com a tela aberta. A busca não é refeita sozinha, para não pesar no serviço. */
+function mostrarQuando(podeAvisar) {
+  const { de, para, local: quando } = atual, [dia, h] = quando.split("T"), s = situacao(atual, agoraNoRio());
+  $("caminhos-resumo").textContent = `De ${de.nome} até ${para.nome}, saindo ${diaFalado(dia)} às ${h}`;
+  $("caminhos-passou").hidden = !podeAvisar || s === "certa";
+  $("caminhos-passou-texto").textContent = s === "renovar" && diaFalado(dia) === "hoje" ? `Esta busca é das ${h}.` : `Esta busca era para ${dataBR(dia).slice(0, 5)} às ${h}.`;
+}
 function mostrar(estado, motivo) {
-  const { de, para, local: quando, lista } = atual, [dia, hora] = quando.split("T");
+  const { lista } = atual;
   soltarMapa();
   mostrarGuardar();
-  $("caminhos-resumo").textContent = `De ${de.nome} até ${para.nome}, saindo ${diaFalado(dia)} às ${hora}`;
+  mostrarQuando(estado !== "carregando");
   $("caminhos-carregando").hidden = estado !== "carregando";
   const vazio = estado === "pronto" && !lista.length;
   $("caminhos-estado").textContent = estado === "carregando" ? "Procurando os caminhos…" : estado === "falha" ? motivo
@@ -154,7 +166,7 @@ function cenaDe(c) {
   pinos.push({ texto: "Desça", lugar: ultimo.pontos.at(-1) ?? ultimo.ate, ancora: "top" });
   const { lat, lon } = conducoes[0].de;
   const v = viagem();
-  return { pedacos, pinos, viagem: v && corDa(v), sol: posicaoDoSol(conducoes[0].saida, lat, lon) };
+  return { pedacos, pinos, viagem: v && corDa(v, hora()), sol: posicaoDoSol(conducoes[0].saida, lat, lon) };
 }
 async function porNoMapa(i) {
   soltarMapa();
@@ -184,13 +196,19 @@ async function porNoMapa(i) {
 /* ---------- início ---------- */
 function mudarHora(minutosAMais) {
   vibrar(6);
-  const quando = local(new Date(noRio(atual.local).getTime() + minutosAMais * 6e4));
-  atual = { ...atual, local: quando, lista: undefined, endereco: enderecoDe(atual.de, atual.para, quando) };
+  trocarHora(local(new Date(noRio(atual.local).getTime() + minutosAMais * 6e4)), false);
+}
+function trocarHora(quando, agora) {
+  atual = { ...atual, local: quando, agora, visto: agoraNoRio(), lista: undefined, endereco: enderecoDe(atual.de, atual.para, quando, agora) };
   trocarEndereco(atual.endereco);
   procurar();
 }
 function entrar(endereco) {
-  if (atual?.endereco !== endereco) { atual = { ...lerCaminho(endereco), endereco }; noMapa = 0; }
+  if (atual?.endereco !== endereco) {
+    atual = { ...lerCaminho(endereco), agora: ehAgora(endereco), endereco };
+    noMapa = 0;
+    if (atual.agora) { atual.local = agoraNoRio(); atual.endereco = enderecoDe(atual.de, atual.para, atual.local, true); trocarEndereco(atual.endereco); }
+  }
   if (atual.lista) mostrar("pronto"); else procurar();
 }
 export function prepararCaminhos(acoes) {
@@ -200,8 +218,11 @@ export function prepararCaminhos(acoes) {
   $("caminhos-antes").addEventListener("click", () => mudarHora(-30));
   $("caminhos-depois").addEventListener("click", () => mudarHora(30));
   $("caminhos-guardar").addEventListener("click", guardar);
+  $("caminhos-compartilhar").addEventListener("click", compartilhar);
+  $("caminhos-para-agora").addEventListener("click", () => { vibrar(); trocarHora(agoraNoRio(), true); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && atual?.lista && !$("tela-caminhos").hidden) mostrarQuando(true); });
   aoMudarViagens(() => { if (atual?.de && !$("tela-caminhos").hidden) repintar(); });
   $("caminhos-de-novo").addEventListener("click", procurar);
   $("caminhos-linha").addEventListener("click", () => usarLinha());
-  $("caminhos-estimar").addEventListener("click", () => estimar(atual.de, atual.para, atual.local, atual.endereco));
+  $("caminhos-estimar").addEventListener("click", () => estimar(atual.de, atual.para, atual.local, atual.endereco, atual.agora));
 }

@@ -9,7 +9,7 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 - **Pela linha:** 513 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce. Dá para achar o ponto pelo nome ou pela localização.
 - **Por endereço:** de um endereço a outro, mostra os ônibus e BRTs, as trocas e o lado em cada um. Trem, metrô e VLT ainda não entram. Precisa de internet. Se a busca falhar, sobra a estimativa pela direção geral.
 - **Em outra hora:** o lado em cada hora do dia, até quando a resposta vale e se ela muda na outra época do ano.
-- **Volta e link:** calcula a viagem de volta com um toque e compartilha a resposta pronta.
+- **Volta e link:** pergunta a hora da volta e calcula o lado dela e compartilha a resposta pronta.
 - **Minhas viagens:** guarda viagens pela linha ou por endereço, com nome, cor e ícone. As de linha mostram o lado sem precisar abrir. A cor aparece na lista e no mapa.
 - **Ajustes:** aparência, leitura e movimento, preferências, instalação e o que está guardado. Fica só no aparelho.
 - **No celular:** dá para instalar na tela inicial. Depois da primeira visita, o cálculo funciona sem internet.

@@ -1,15 +1,15 @@
 // Busca e resultado. As outras telas ficam em viagens.js, ajustes.js e instalar.js.
 import { calcularViagem, distancia, motivoSemSol, posicaoDoSol } from "./calculo.js";
-import { desembarques, paradaMaisPerto } from "./dados.js";
+import { buscaPorTipo, desembarques, paradaMaisPerto, tipoDaLinha } from "./dados.js";
 import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
 import { descreverSol } from "./ceu.js";
 import { buscarEndereco } from "./rotas.js";
 import { abrirCaminhos, ehCaminho, prepararCaminhos } from "./caminhos.js";
-import { ladosDoDia, mudaQuando, naOutraEpoca, noRio } from "./horarios.js";
-import { escreverLink, lerLink } from "./link.js";
+import { ladosDoDia, mudaQuando, naOutraEpoca, noRio, quandoVolta, situacao, sugerirVolta } from "./horarios.js";
+import { comAgora, ehAgora, escreverLink, lerLink, semAgora } from "./link.js";
 import { linhas, locais, sentidosDa, montarLinha, montarReta, pertoDemais, carregarViagem } from "./viagem.js";
 import { ceuFechado } from "./clima.js";
-import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFalado, memoria, parado, prepararFolha, semAcento, telaLarga, vibrar } from "./base.js";
+import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFalado, memoria, parado, prepararFolha, repassar, semAcento, telaLarga, vibrar } from "./base.js";
 import { aoEntrar, comecar, ir, rotaAtual, trocarEndereco } from "./telas.js";
 import { mascoteAtual, prefs } from "./preferencias.js";
 import { POSE_POR_SITUACAO } from "./mascotes.js";
@@ -18,7 +18,7 @@ import { prepararAjustes } from "./ajustes.js";
 import { prepararMontar } from "./montar.js";
 import { prepararInstalar } from "./instalar.js";
 
-const CHAVE = "girassombra:viagem", CHAVE_RECENTES = "girassombra:recentes";
+const CHAVE = "girassombra:viagem", CHAVE_RECENTES = "girassombra:recentes", CHAVE_VOLTA = "girassombra:volta";
 const porcento = (n) => `${Math.round(n * 100)}%`;
 
 function mostrarErro(campo, caixa, t) {
@@ -89,8 +89,15 @@ function criarBusca(id, { nota, desenhar, aoEscolher, vazio, fora, limite = 6 })
   return b;
 }
 
+/** "BRT parador", "Executivo. Também conhecida como LECD125" ou vazio. */
+function detalheDaLinha({ id, outro }) {
+  const tipo = tipoDaLinha(id), apelido = /^[A-Z]{0,4}\d/.test(outro) ? `Também conhecida como ${outro}` : "";
+  return apelido ? [tipo, apelido].filter(Boolean).join(". ") : tipo && outro ? `${tipo} ${outro.toLowerCase()}` : tipo || outro;
+}
 const buscaLinha = criarBusca("linha", {
-  nota(l, termo) {
+  nota(l, digitado) {
+    const resto = buscaPorTipo(l.id, digitado), termo = resto || digitado;
+    if (resto === "") return 3;
     const [n, o] = [semAcento(l.numero), semAcento(l.outro)];
     if (n === termo || o === termo) return 0;
     if (n.startsWith(termo)) return 1;
@@ -98,9 +105,9 @@ const buscaLinha = criarBusca("linha", {
     if (n.replace(/^\D+/, "") === termo) return 2;
     return semAcento(`${l.numero} ${l.outro} ${l.nome}`).includes(termo) ? 3 : null;
   },
-  desenhar: (l) => [criar("b", { class: "placa" }, l.numero), criar("span", {}, l.nome, l.outro ? criar("small", {}, /^[A-Z]{0,4}\d/.test(l.outro) ? `Também conhecida como ${l.outro}` : l.outro) : "")],
+  desenhar: (l) => [criar("b", { class: "placa" }, l.numero), criar("span", {}, l.nome, detalheDaLinha(l) ? criar("small", {}, detalheDaLinha(l)) : "")],
   aoEscolher: escolherLinha,
-  vazio: (t) => [`Não temos “${t}” nos dados da Prefeitura. Confira o número ou `, botao({ class: "no-texto" }, () => { $("modo-reta").checked = true; trocarModo(); buscaOrigem.campo.focus(); }, "procure de onde para onde"), "."],
+  vazio: (t) => [`Não achamos “${t}”. Confira o número ou `, botao({ class: "no-texto" }, () => { $("modo-reta").checked = true; trocarModo(); buscaOrigem.campo.focus(); }, "procure de onde para onde"), "."],
 });
 
 const notaLocal = (l, termo) => {
@@ -158,9 +165,10 @@ function escolherPontos(de, ate) {
 }
 
 /** Folha com os pontos da linha. A pessoa rola, escreve um pedaço do nome ou usa a localização. */
-let folhaDe = "embarque";
+let folhaDe = "embarque", escolheu = false, naResposta = false;
 function abrirPontos(qual) {
   folhaDe = qual;
+  escolheu = false;
   $("pontos-titulo").textContent = qual === "embarque" ? "Onde você sobe" : "Onde você desce";
   $("busca-ponto").value = "";
   $("pontos-estado").textContent = "";
@@ -180,18 +188,47 @@ function listarPontos() {
 function usarPonto(i) {
   vibrar();
   if (folhaDe === "embarque") escolherPontos(i, trajeto.ate); else escolherPontos(trajeto.de, i);
+  escolheu = true;
   $("folha-pontos").close();
   animar($(folhaDe), "pulsa");
 }
-function usarPontoPerto() {
-  $("pontos-estado").textContent = "Procurando onde você está…";
+/** Na folha, vale para o ponto que ela está pedindo. No formulário, para o embarque. */
+function usarPontoPerto(caixa, naFolha) {
+  const linha = trajeto;
+  caixa.textContent = "Procurando onde você está…";
   localizar((lugar) => {
-    if (!$("folha-pontos").open) return;
+    caixa.textContent = "";
+    if (trajeto !== linha || $("folha-pontos").open !== naFolha) return;
+    if (!naFolha) folhaDe = "embarque";
     const p = paradaMaisPerto(sentidoAtual(), pontosPossiveis(), lugar);
-    if (!p || p.metros > 3000) { $("pontos-estado").textContent = "Você está longe dos pontos desta linha. Escolha na lista."; return; }
+    if (!p || p.metros > 3000) { caixa.textContent = "Você está longe dos pontos desta linha. Escolha na lista."; return; }
     usarPonto(p.i);
     avisar(`Ponto mais perto: ${sentidoAtual().paradas[p.i].nome}, a ${p.metros < 950 ? `${Math.max(10, Math.round(p.metros / 10) * 10)} m` : `${(p.metros / 1000).toFixed(1).replace(".", ",")} km`} em linha reta.`);
-  }, (t) => { $("pontos-estado").textContent = `${t} Escolha na lista.`; });
+  }, (t) => { caixa.textContent = `${t} Escolha na lista.`; });
+}
+
+/** Na tela da resposta: pede onde sobe, depois onde desce, e refaz a conta ali mesmo. */
+async function escolherNaResposta() {
+  const { m } = atual;
+  vibrar();
+  if (trajeto?.linha.id !== m.viagem.linha || trajeto.i !== m.viagem.sentido || modo() !== "linha") await preencher(m);
+  else escolherPontos(Number(m.viagem.embarque), Number(m.viagem.desembarque));
+  if (atual?.m !== m || rotaAtual() !== "resultado") return;
+  naResposta = true;
+  abrirPontos("embarque");
+}
+function aoFecharPontos() {
+  if (!naResposta) return;
+  if (escolheu && folhaDe === "embarque") { abrirPontos("desembarque"); return; }
+  naResposta = false;
+  const m = montarLinha(trajeto.linha, trajeto.sentidos, trajeto.i, trajeto.de, trajeto.ate);
+  if (rotaAtual() !== "resultado" || JSON.stringify(m.viagem) === JSON.stringify(atual.m.viagem)) return;
+  memoria.gravar(CHAVE, { ...m.viagem, nomes: m.nomes });
+  atual = { ...atual, m, endereco: enderecoDe(m, atual.local, atual.agora) };
+  trocarEndereco(atual.endereco);
+  mostrarResultado(false);
+  scrollTo(0, 0);
+  $("resposta").focus({ preventScroll: true });
 }
 
 /* ---------- formulário ---------- */
@@ -268,12 +305,12 @@ function enviar(ev) {
     memoria.gravar(CHAVE_RECENTES, [m.viagem.linha, ...(Array.isArray(antes) ? antes : []).filter((x) => x !== m.viagem.linha)].slice(0, 4));
   }
   const quando = outro ? $("hora").value.slice(0, 16) : agoraNoRio();
-  if (m.reta) abrirCaminhos(...m.lugares, quando); else abrirResultado(m, quando);
+  if (m.reta) abrirCaminhos(...m.lugares, quando, !outro); else abrirResultado(m, quando, "#", !outro);
 }
 /** Resposta só pela direção geral, para quando os caminhos não carregam ou o ônibus não aparece neles. */
-function estimar(de, para, quando, voltar) {
+function estimar(de, para, quando, voltar, agora) {
   if (pertoDemais(de, para)) { avisar("Os dois lugares ficam a menos de 1 km, perto demais para estimar."); return; }
-  abrirResultado(montarReta(de, para), quando, voltar);
+  abrirResultado(montarReta(de, para), quando, voltar, agora);
 }
 
 /* ---------- resultado ---------- */
@@ -310,20 +347,33 @@ function desenharOnibus(lado) {
     ${nome(80, "end", "esquerdo")}${nome(240, "start", "direito")}</svg>`;
 }
 
-/** Resultado na tela: {m, local, endereco}. m vem de viagem.js e local é "2026-12-30T08:00" no Rio. */
+/** Resultado na tela: {m, local, agora, visto, endereco}. m vem de viagem.js e local é "2026-12-30T08:00" no Rio. agora: a pessoa pediu "agora", então a hora anda com o relógio. */
 let atual = null;
 let pedido = 0, mostrada = null;
-const enderecoDe = (m, local) => (m.viagem.modo === "rota" || (m.viagem.modo === "reta" && !(m.viagem.origem && m.viagem.destino)) ? "#resultado" : escreverLink(m.viagem, local, m.nomes));
+const enderecoDe = (m, local, agora) => (m.viagem.modo === "rota" || (m.viagem.modo === "reta" && !(m.viagem.origem && m.viagem.destino)) ? "#resultado" : comAgora(escreverLink(m.viagem, local, m.nomes), agora));
 const compartilhavel = () => atual.endereco !== "#resultado";
-function abrirResultado(m, local, voltar = "#") {
-  atual = { m, local, endereco: enderecoDe(m, local), voltar };
+function abrirResultado(m, local, voltar = "#", agora = false) {
+  atual = { m, local, agora, visto: agoraNoRio(), endereco: enderecoDe(m, local, agora), voltar };
   ir(atual.endereco);
 }
-function mudarHora(local) {
-  vibrar(6);
-  atual = { ...atual, local, endereco: enderecoDe(atual.m, local) };
+function porHora(local, agora) {
+  atual = { ...atual, local, agora, visto: agoraNoRio(), endereco: enderecoDe(atual.m, local, agora) };
   trocarEndereco(atual.endereco);
+}
+function mudarHora(local, agora = false) {
+  vibrar(6);
+  porHora(local, agora);
   mostrarResultado(true);
+}
+/** Celular guarda a aba aberta por dias. Na volta, "agora" é refeito e "hoje" é conferido. */
+let desenhadoEm = 0;
+function aoVoltarParaAba() {
+  if (document.hidden || rotaAtual() !== "resultado" || !atual || $("tela-resultado").dataset.estado !== "pronto") return;
+  if (situacao(atual, agoraNoRio()) === "renovar") {
+    porHora(agoraNoRio(), true);
+    mostrarResultado(true, false);
+    avisar("Atualizado para agora.");
+  } else if (Date.now() - desenhadoEm > 6e5) mostrarResultado(true, false);
 }
 
 function estado(nome, titulo, explica) {
@@ -331,14 +381,19 @@ function estado(nome, titulo, explica) {
   if (titulo) { $("resposta").textContent = titulo; $("explica").textContent = explica; }
 }
 async function entrarNoResultado(endereco) {
-  if (atual?.endereco === endereco) { mostrarResultado(false); return; }
+  if (atual?.endereco === endereco) {
+    if (situacao(atual, agoraNoRio()) === "renovar") porHora(agoraNoRio(), true);
+    mostrarResultado(false);
+    return;
+  }
   const meu = ++pedido, link = lerLink(endereco);
   estado("carregando", "Calculando…", "Buscando o trajeto.");
   try {
     const m = await carregarViagem(link.viagem, { selo: link.selo });
     if (meu !== pedido || location.hash !== endereco) return;
     if (!m) { estado("falha", "Esta viagem mudou", "A linha ou os pontos não são mais os mesmos nos dados da Prefeitura. Procure de novo para ter a resposta certa."); return; }
-    atual = { m, local: link.quando, endereco };
+    atual = { m, local: link.quando, agora: false, endereco };
+    if (ehAgora(endereco)) porHora(agoraNoRio(), true);
     mostrarResultado(false);
     await preencher(m);
   } catch (e) {
@@ -347,8 +402,10 @@ async function entrarNoResultado(endereco) {
   }
 }
 
-function mostrarResultado(soHora) {
+/** soHora: a viagem é a mesma. foco: leva o foco para a hora escolhida. */
+function mostrarResultado(soHora, foco = soHora) {
   pedido++;
+  desenhadoEm = Date.now();
   const volta = $("tela-resultado").querySelector(".voltar"), deCaminhos = (atual.voltar ?? "#") !== "#";
   volta.href = atual.voltar ?? "#";
   volta.lastChild.textContent = deCaminhos ? "Voltar aos caminhos" : "Mudar a viagem";
@@ -366,6 +423,8 @@ function mostrarResultado(soHora) {
   $("resumo-de").textContent = m.nomes[0];
   $("resumo-ate").textContent = m.nomes[1];
   $("aviso-inteira").hidden = !m.inteira;
+  $("passou").hidden = situacao(atual, agoraNoRio()) !== "passou";
+  $("passou-texto").textContent = `Esta resposta era para ${dataBR(dia).slice(0, 5)} às ${hora}.`;
   $("ressalva").hidden = !m.ressalva;
   $("ressalva").textContent = m.ressalva;
 
@@ -376,7 +435,7 @@ function mostrarResultado(soHora) {
   mostrarGuardar();
   // São mais de cem contas. Em celular lento, espera a troca de tela terminar para a animação não engasgar.
   const este = atual;
-  if (soHora) mostrarHorarios(r.lado, true); else setTimeout(() => { if (atual === este) mostrarHorarios(r.lado, false); }, parado() ? 0 : 380);
+  if (soHora) mostrarHorarios(r.lado, true, foco); else setTimeout(() => { if (atual === este) mostrarHorarios(r.lado, false); }, parado() ? 0 : 380);
   mostrarSol(r, nova);
   mostrarNuvens(r.lado, local);
   if (soHora) $("anuncio").textContent = `Saindo às ${hora}: ${TEXTOS[r.lado][0]}.`;
@@ -398,7 +457,7 @@ function mostrarMascote() {
 
 function mostrarGuardar() {
   if (!atual) return;
-  const guardada = compartilhavel() && igual(atual.m.viagem);
+  const guardada = compartilhavel() && igual(atual.m.viagem, atual.local.slice(11));
   $("guardar-viagem").hidden = !compartilhavel();
   $("guardar-viagem").setAttribute("aria-pressed", Boolean(guardada));
   $("guardar-texto").textContent = guardada ? "Guardada" : "Guardar";
@@ -407,7 +466,7 @@ function mostrarGuardar() {
   $("nota-local").hidden = compartilhavel() || !atual.m.reta;
 }
 
-function mostrarHorarios(lado, soHora) {
+function mostrarHorarios(lado, soHora, foco) {
   const { m, local } = atual, [dia, hora] = local.split("T"), agora = agoraNoRio();
   const muda = mudaQuando(m.pontos, local, lado), epoca = naOutraEpoca(m.pontos, local, lado);
   $("validade").textContent = muda ? `Saindo a partir das ${muda.hora}, ${lado === "sem-sol" ? EPOCA[muda.lado] : PASSA[muda.lado]}.` : lado === "sem-sol" ? "" : "A resposta é a mesma até o fim do dia.";
@@ -421,11 +480,11 @@ function mostrarHorarios(lado, soHora) {
   const ladoAgora = calcularViagem(m.pontos, noRio(agora)).lado;
   const faixa = $("horarios"), rolado = faixa.scrollLeft;
   const itens = [{ nome: "Agora", quando: agora, lado: ladoAgora }, ...horas.filter((h) => h.quando !== agora)];
-  faixa.replaceChildren(...itens.map((h) => criar("li", {}, botao({ class: "hora", "data-lado": h.lado, "aria-pressed": h.quando === local ? "true" : "false" }, () => mudarHora(h.quando === agora ? agoraNoRio() : h.quando), criar("b", {}, h.nome), criar("span", {}, CURTO[h.lado])))));
+  faixa.replaceChildren(...itens.map((h) => criar("li", {}, botao({ class: "hora", "data-lado": h.lado, "aria-pressed": h.quando === local ? "true" : "false" }, () => (h.quando === agora ? mudarHora(agoraNoRio(), true) : mudarHora(h.quando)), criar("b", {}, h.nome), criar("span", {}, CURTO[h.lado])))));
   const marcada = faixa.querySelector('[aria-pressed="true"]');
   faixa.scrollLeft = soHora ? rolado : 0;
   if (marcada) faixa.scrollTo({ left: marcada.offsetLeft - faixa.offsetLeft - faixa.clientWidth / 2 + marcada.offsetWidth / 2, behavior: soHora && !parado() ? "smooth" : "instant" });
-  if (soHora && marcada) marcada.focus({ preventScroll: true });
+  if (foco && marcada) marcada.focus({ preventScroll: true });
 }
 
 function mostrarSol(r, nova) {
@@ -482,14 +541,14 @@ function cenaDoMapa(r) {
   const { m, local } = atual, [a, b] = [m.pontos[0], m.pontos.at(-1)];
   return {
     pedacos: m.reta ? [] : [{ pontos: m.pontos, lados: r.segmentos }], sol: posicaoDoSol(noRio(local), a.lat, a.lon),
-    viagem: corDa(m.viagem),
+    viagem: corDa(m.viagem, local.slice(11)),
     pinos: [{ texto: m.reta ? "Saída" : "Suba", lugar: a }, { texto: m.reta ? "Chegada" : "Desça", lugar: b, ancora: "top" }],
   };
 }
 function mostrarLegenda(r) {
   const { m, local } = atual;
   $("legenda-mapa").textContent = m.reta ? "Sem o caminho do ônibus, esta resposta é uma estimativa pela direção geral." : "Caminho do ônibus entre os seus pontos.";
-  $("cores").replaceChildren(...(m.reta ? [] : legenda(r.segmentos, corDa(m.viagem))));
+  $("cores").replaceChildren(...(m.reta ? [] : legenda(r.segmentos, corDa(m.viagem, local.slice(11)))));
   $("sol-mapa").textContent = descreverSol(cenaDoMapa(r).sol, local.split("T")[1]);
 }
 async function mostrarMapa() {
@@ -510,19 +569,31 @@ async function mostrarMapa() {
 }
 
 /* ---------- ações do resultado ---------- */
-async function compartilhar() {
+function compartilhar() {
   const { m, local } = atual, [dia, hora] = local.split("T"), { lado } = calcularViagem(m.pontos, noRio(local));
-  const dados = { title: "Girassombra", text: `${TEXTOS[lado][0]}. ${m.texto}, em ${dataBR(dia)} às ${hora}.`, url: location.href };
-  if (navigator.share) {
-    try { await navigator.share(dados); return; } catch (e) { if (e.name === "AbortError") return; }
-  }
-  try { await navigator.clipboard.writeText(`${dados.text} ${dados.url}`); avisar("Link copiado. É só colar na conversa."); } catch { avisar("Este navegador não deixou copiar. Copie o endereço da página."); }
+  repassar(`${TEXTOS[lado][0]}. ${m.texto}, em ${dataBR(dia)} às ${hora}.`, semAgora(atual.endereco));
 }
-async function verVolta() {
-  const { volta } = atual.m;
+/** A volta quase nunca é na hora da ida, e o sol muda de lado. Por isso pergunta. */
+function perguntarVolta() {
+  $("volta-hora").value = sugerirVolta(atual.local.slice(11), memoria.ler(CHAVE_VOLTA)?.hora);
+  dizerDiaDaVolta();
+  abrirFolha($("folha-volta"));
+}
+function dizerDiaDaVolta() {
+  const hora = $("volta-hora").value;
+  $("volta-dia").textContent = !hora ? "Preencha a hora." : quandoVolta(atual.local, hora).outroDia
+    ? `É antes da ida, então vale o dia seguinte, ${dataBR(quandoVolta(atual.local, hora).local.slice(0, 10))}.` : "No mesmo dia da ida.";
+}
+async function verVolta(ev) {
+  ev.preventDefault();
+  const { volta } = atual.m, hora = $("volta-hora").value;
+  if (!hora) { $("volta-hora").focus(); return; }
+  const { local } = quandoVolta(atual.local, hora);
+  memoria.gravar(CHAVE_VOLTA, { hora });
+  $("folha-volta").close();
   try {
     const m = await carregarViagem(volta.viagem);
-    if (m) { abrirResultado(m, atual.local); await preencher(m); }
+    if (m) { abrirResultado(m, local); await preencher(m); }
   } catch (e) { console.error(e); avisar("Não deu para abrir a volta. Confira a internet."); }
 }
 
@@ -531,7 +602,8 @@ let dados = { linhas: [] };
 $("lista-sentidos").addEventListener("change", (e) => { vibrar(6); escolherSentido(Number(e.target.value)); });
 for (const id of ["embarque", "desembarque"]) $(id).addEventListener("click", () => abrirPontos(id));
 $("busca-ponto").addEventListener("input", listarPontos);
-$("ponto-perto").addEventListener("click", usarPontoPerto);
+$("ponto-perto").addEventListener("click", () => usarPontoPerto($("pontos-estado"), true));
+$("perto-de-mim").addEventListener("click", () => { vibrar(); usarPontoPerto($("perto-estado"), false); });
 prepararFolha($("folha-pontos"));
 for (const id of ["quando-agora", "quando-outro"]) $(id).addEventListener("change", () => { vibrar(6); trocarQuando(); });
 for (const id of ["modo-linha", "modo-reta"]) $(id).addEventListener("change", () => { vibrar(6); trocarModo(); });
@@ -542,9 +614,16 @@ $("onde-estou").addEventListener("click", () => {
 $("inverter").addEventListener("click", () => { const [a, b] = [buscaOrigem.escolhido, buscaDestino.escolhido]; vibrar(); buscaOrigem.marcar(b); buscaDestino.marcar(a); });
 $("viagem").addEventListener("submit", enviar);
 $("compartilhar").addEventListener("click", compartilhar);
-$("ver-volta").addEventListener("click", verVolta);
-$("ver-caminhos").addEventListener("click", () => abrirCaminhos(...atual.m.lugares, atual.local));
-$("guardar-viagem").addEventListener("click", () => { const g = igual(atual.m.viagem); if (g) abrirFicha(g); else novaFicha(atual.m); });
+$("ver-volta").addEventListener("click", perguntarVolta);
+prepararFolha($("folha-volta"));
+$("volta-hora").addEventListener("input", dizerDiaDaVolta);
+$("volta-form").addEventListener("submit", verVolta);
+$("escolher-pontos").addEventListener("click", escolherNaResposta);
+$("folha-pontos").addEventListener("close", aoFecharPontos);
+$("para-agora").addEventListener("click", () => mudarHora(agoraNoRio(), true));
+document.addEventListener("visibilitychange", aoVoltarParaAba);
+$("ver-caminhos").addEventListener("click", () => abrirCaminhos(...atual.m.lugares, atual.local, atual.agora));
+$("guardar-viagem").addEventListener("click", () => { const h = atual.local.slice(11), g = igual(atual.m.viagem, h); if (g) abrirFicha(g); else novaFicha(atual.m, atual.agora ? undefined : h); });
 aoMudarViagens(() => {
   mostrarGuardar();
   if (rotaAtual() !== "resultado" || !atual) return;
@@ -571,7 +650,7 @@ try {
   dados = await linhas();
   buscaLinha.carregar(dados.linhas);
   const vencido = agoraNoRio().slice(0, 10) > dados.validoAte;
-  $("data-dados").textContent = `Dados das linhas de ${dataBR(dados.arquivo)}, o arquivo mais recente que a Prefeitura publicou${vencido ? `. O prazo dele acabou em ${dataBR(dados.validoAte)}, então alguma linha pode ter mudado` : ""}.`;
+  $("data-dados").textContent = `Dados das linhas de ${dataBR(dados.arquivo)}, os mais recentes da Prefeitura${vencido ? `, com prazo até ${dataBR(dados.validoAte)}` : ""}.`;
   mostrarRecentes();
   if (lembrada && rotaAtual() !== "resultado" && !buscaLinha.escolhido) {
     const { nomes, ...v } = lembrada, m = await carregarViagem(v, { nomes });

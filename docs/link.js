@@ -19,6 +19,13 @@ export function escreverLink(v, quando, nomes = []) {
   return `#${p}`;
 }
 
+/** Marca, só no endereço de quem consultou, que a hora era "agora". Ao recarregar, a conta é refeita. @param {string} endereco @param {boolean} [agora] */
+export const comAgora = (endereco, agora) => (agora && endereco.includes("quando=") ? `${endereco}&agora=1` : endereco);
+/** Para compartilhar: quem recebe vê a hora de quem mandou. @param {string} endereco */
+export const semAgora = (endereco) => endereco.replace("&agora=1", "");
+/** @param {string} endereco */
+export const ehAgora = (endereco) => endereco.includes("&agora=1");
+
 const ehQuando = (/** @type {string} */ q) => /^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(q) && !Number.isNaN(Date.parse(q));
 
 /** @typedef {{nome:string, bairro:string, lat:number, lon:number}} Lugar */

@@ -77,6 +77,8 @@
                 <button type="button" id="embarque" aria-haspopup="dialog"><small>Você sobe em</small><b id="embarque-nome"></b></button>
                 <button type="button" id="desembarque" aria-haspopup="dialog"><small>Você desce em</small><b id="desembarque-nome"></b></button>
               </div>
+              <button type="button" class="secundario" id="perto-de-mim"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Subir no ponto perto de mim</button>
+              <p id="perto-estado" class="contagem" role="status"></p>
               <p class="dica" id="dica-pontos">Agora está a linha inteira. Com os seus pontos, a resposta fica mais certa.</p>
             </div>
           </div>
@@ -129,10 +131,11 @@
   <section id="tela-caminhos" aria-labelledby="titulo-caminhos" hidden>
     <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Mudar a viagem</a><h1 id="titulo-caminhos" tabindex="-1">Caminhos</h1><p id="caminhos-resumo"></p></div></div>
     <div class="painel"><div class="miolo">
+      <div id="caminhos-passou" class="faixa-aviso" hidden><p id="caminhos-passou-texto"></p><button type="button" class="secundario" id="caminhos-para-agora">Procurar para agora</button></div>
       <div class="botoes lado"><button type="button" class="secundario" id="caminhos-antes" aria-label="Sair 30 minutos antes">30 min antes</button><button type="button" class="secundario" id="caminhos-depois" aria-label="Sair 30 minutos depois">30 min depois</button></div>
-      <button type="button" class="secundario" id="caminhos-guardar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg><span id="caminhos-guardar-texto">Guardar esta viagem</span></button>
+      <div id="caminhos-acoes" class="botoes lado"><button type="button" class="secundario" id="caminhos-guardar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg><span id="caminhos-guardar-texto">Guardar</span></button><button type="button" class="secundario" id="caminhos-compartilhar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4M5 11v9h14v-9"/></svg>Compartilhar</button></div>
       <p id="caminhos-viagem" class="da-viagem" hidden></p>
-      <p id="caminhos-sem-guardar" class="dica" hidden>Para guardar esta viagem, escolha um endereço em vez de “onde estou agora”.</p>
+      <p id="caminhos-sem-guardar" class="dica" hidden>Para guardar ou compartilhar esta viagem, escolha um endereço em vez de “onde estou agora”.</p>
       <p id="caminhos-estado" class="dica" role="status"></p>
       <div id="caminhos-carregando" class="esqueleto" hidden></div>
       <button type="button" class="principal" id="caminhos-de-novo" hidden>Tentar de novo</button>
@@ -158,11 +161,13 @@
     <div class="topo resposta-topo">
       <div class="miolo">
         <a class="voltar" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Mudar a viagem</a>
+        <div id="passou" class="faixa-aviso so-pronto" hidden><p id="passou-texto"></p><button type="button" class="secundario" id="para-agora">Ver para agora</button></div>
         <div class="resultado-grade">
           <div>
             <p class="etiqueta" id="etiqueta-reta" hidden>Estimativa pela direção geral</p>
             <h1 id="resposta" tabindex="-1"></h1>
             <p id="explica"></p>
+            <div id="aviso-inteira" class="faixa-aviso" hidden><p>Vale para a linha inteira.</p><button type="button" class="secundario" id="escolher-pontos" aria-haspopup="dialog">Escolher meus pontos</button></div>
           </div>
           <div class="so-pronto">
             <div id="onibus"></div>
@@ -185,7 +190,6 @@
           <p id="resumo-viagem" class="da-viagem" hidden></p>
           <p id="resumo-titulo"></p>
           <p class="de-ate"><span><span class="so-leitor">De </span><span id="resumo-de"></span></span><span><span class="so-leitor">até </span><span id="resumo-ate"></span></span></p>
-          <p id="aviso-inteira" hidden>Esta resposta vale para a linha inteira. Se você sobe ou desce no meio do caminho, mude a viagem e escolha os seus pontos.</p>
           <p id="ressalva" hidden></p>
           <p id="nuvens" hidden><span></span><a href="https://open-meteo.com">Previsão: Open-Meteo</a></p>
         </div>
@@ -320,16 +324,24 @@
   </div>
 </dialog>
 
+<dialog id="folha-volta" class="folha" aria-labelledby="volta-titulo">
+  <form id="volta-form" method="dialog" class="folha-corpo">
+    <div class="folha-topo"><h2 id="volta-titulo">Que horas você volta?</h2><button type="button" class="folha-fechar">Cancelar</button></div>
+    <div class="campo"><label for="volta-hora" class="so-leitor">Hora da volta</label><input type="time" id="volta-hora" required aria-describedby="volta-dia"><p id="volta-dia" class="dica" role="status"></p></div>
+    <button class="principal" type="submit">Ver a volta</button>
+  </form>
+</dialog>
+
 <dialog id="ficha" class="folha" aria-labelledby="ficha-titulo">
   <form id="ficha-form" method="dialog" class="folha-corpo">
     <div class="folha-topo"><h2 id="ficha-titulo"></h2><button type="button" class="folha-fechar">Cancelar</button></div>
     <div class="folha-rolagem">
       <div class="da-viagem"><span id="ficha-previa"></span><p id="ficha-resumo" class="dica"></p></div>
       <div class="campo"><label for="ficha-nome">Nome</label><input type="text" id="ficha-nome" maxlength="40" autocomplete="off" placeholder="Como você chama essa viagem?"></div>
-      <fieldset class="campo"><legend>Cor da viagem</legend><p class="dica">Aparece na lista e em volta do caminho no mapa.</p><div id="ficha-cores" class="amostras cores-lista"></div></fieldset>
-      <div class="campo"><label for="ficha-hora">Hora de sempre, se tiver</label><p id="ficha-hora-dica" class="dica">Se deixar vazio, vale a hora em que você abrir.</p><input type="time" id="ficha-hora" aria-describedby="ficha-hora-dica"></div>
+      <fieldset class="campo"><legend>Cor da viagem</legend><p class="dica">Aparece na lista e em volta do caminho no mapa.</p><div id="ficha-cores" class="amostras cores-lista"></div><button type="button" class="cor-livre" id="ficha-outra-cor" aria-haspopup="dialog" aria-pressed="false"><span class="cor-bola" aria-hidden="true"></span><span>Outra cor<small id="ficha-outra-cor-nome"></small></span></button></fieldset>
+      <div class="campo"><label for="ficha-hora">Hora de sempre, se tiver</label><p id="ficha-hora-dica" class="dica">Se deixar vazio, vale a hora em que você abrir.</p><input type="time" id="ficha-hora" aria-describedby="ficha-hora-dica ficha-erro"><p id="ficha-erro" class="erro" role="alert" hidden></p></div>
       <fieldset class="campo"><legend>Ícone</legend><div id="ficha-icones" class="amostras icones"></div></fieldset>
-      <div id="ficha-mais" class="botoes"><button type="button" class="secundario" id="ficha-subir">Subir na lista</button><button type="button" class="secundario perigo" id="ficha-apagar">Apagar</button></div>
+      <div id="ficha-mais" class="botoes"><button type="button" class="secundario" id="ficha-outra-hora">Guardar em outro horário</button><button type="button" class="secundario" id="ficha-subir">Subir na lista</button><button type="button" class="secundario perigo" id="ficha-apagar">Apagar</button></div>
     </div>
     <button class="principal" type="submit">Guardar</button>
   </form>

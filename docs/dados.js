@@ -48,6 +48,18 @@ export function abrirSentido(s) {
   return { destino: s.destino, circular: s.circular, paradas, tracado };
 }
 
+/** O código da Prefeitura diz o tipo. @param {string} id @returns {"BRT"|"Executivo"|""} */
+export const tipoDaLinha = (id) => (id.startsWith("2000") ? "BRT" : /^E\d/.test(id) ? "Executivo" : "");
+const APELIDOS = { BRT: ["brt"], Executivo: ["frescao", "executivo"], "": [] };
+/** Busca por "brt", "brt 22" ou "frescao". Devolve o que sobra depois do tipo, ou null se o termo não fala do tipo desta linha. @param {string} id @param {string} termo sem acento */
+export function buscaPorTipo(id, termo) {
+  for (const a of APELIDOS[tipoDaLinha(id)]) {
+    if (termo.startsWith(a)) return termo.slice(a.length).trim();
+    if (termo.length > 2 && a.startsWith(termo)) return "";
+  }
+  return null;
+}
+
 /**
  * Acha a linha pelo código e pelo número que vêm da busca de caminhos, que podem ser os antigos.
  * @param {Linha[]} linhas @param {string} rota @param {string} numero @returns {Linha|undefined}

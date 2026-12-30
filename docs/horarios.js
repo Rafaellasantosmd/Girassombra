@@ -11,6 +11,30 @@ import { calcularViagem } from "./calculo.js";
 export const noRio = (local) => new Date(`${local}:00-03:00`);
 const doisDigitos = (/** @type {number} */ n) => String(n).padStart(2, "0");
 
+/** Minutos de uma hora do Rio até outra. @param {string} a @param {string} b */
+const minutosEntre = (a, b) => (Date.parse(`${b}Z`) - Date.parse(`${a}Z`)) / 6e4;
+/**
+ * A resposta na tela ainda vale? "renovar": era de agora e envelheceu. "passou": era para uma hora que já foi.
+ * @param {{local:string, agora?:boolean, visto?:string}} r visto é quando a pessoa escolheu a hora, vazio se veio de um link
+ * @param {string} relogio a hora do Rio neste momento @returns {"certa"|"renovar"|"passou"}
+ */
+export function situacao({ local, agora, visto }, relogio) {
+  if (agora) return minutosEntre(local, relogio) >= 10 ? "renovar" : "certa";
+  return minutosEntre(local, relogio) > 120 && !(visto && minutosEntre(visto, relogio) <= 120) ? "passou" : "certa";
+}
+
+/** Hora sugerida para a volta. @param {string} ida "08:00" @param {unknown} lembrada a última que a pessoa usou */
+export function sugerirVolta(ida, lembrada) {
+  if (typeof lembrada === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(lembrada) && lembrada > ida) return lembrada;
+  if (ida < "14:00") return "17:30";
+  return ida < "21:59" ? `${doisDigitos(Number(ida.slice(0, 2)) + 2)}${ida.slice(2)}` : "23:59";
+}
+/** A volta é no dia da ida, ou no seguinte se a hora for menor. @param {string} ida "2026-12-30T08:00" @param {string} hora */
+export function quandoVolta(ida, hora) {
+  const [dia, saida] = ida.split("T"), outroDia = hora < saida;
+  return { outroDia, local: `${outroDia ? new Date(Date.parse(`${dia}T12:00Z`) + 864e5).toISOString().slice(0, 10) : dia}T${hora}` };
+}
+
 /** Lado para cada hora cheia do dia. @param {Ponto[]} pontos @param {string} dia "2026-12-30" @returns {{hora:string, lado:Lado}[]} */
 export function ladosDoDia(pontos, dia, de = 5, ate = 18) {
   return Array.from({ length: ate - de + 1 }, (_, i) => {
