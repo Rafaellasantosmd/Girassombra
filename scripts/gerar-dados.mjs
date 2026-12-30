@@ -149,7 +149,10 @@ if (oficiais < antes * (1 - QUEDA_MAXIMA) && opcao !== "--aceitar-queda") {
   throw new Error(`O arquivo novo tem ${oficiais} linhas e o anterior tinha ${antes}. Parece incompleto, então nada foi gravado. Se for isso mesmo, use --aceitar-queda.`);
 }
 
-const { aceitos, dispensados } = juntar(linhas, lerComplementos(COMPLEMENTO));
+const arquivo = fs.statSync(path.join(pasta, "feed_info.txt")).mtime.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+const { oficiais: mantidas, aceitos, dispensados } = juntar(linhas, lerComplementos(COMPLEMENTO), arquivo);
+for (const l of linhas) if (!mantidas.includes(l)) arquivos.delete(`linha/${l[0]}.json`);
+linhas.splice(0, linhas.length, ...mantidas);
 for (const c of aceitos) {
   linhas.push(c.linha);
   arquivos.set(`linha/${c.linha[0]}.json`, c.sentidos);
@@ -157,7 +160,6 @@ for (const c of aceitos) {
 linhas.sort((a, b) => a[1].localeCompare(b[1], "pt", { numeric: true }));
 const [info] = await tudo("feed_info.txt");
 const validoAte = info.feed_end_date.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3");
-const arquivo = fs.statSync(path.join(pasta, "feed_info.txt")).mtime.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 arquivos.set("linhas.json", { arquivo, validoAte, oficiais, linhas });
 
 const media = (v) => [v.reduce((s, p) => s + p.lat, 0) / v.length, v.reduce((s, p) => s + p.lon, 0) / v.length].map(inteiro);

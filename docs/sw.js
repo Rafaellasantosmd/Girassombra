@@ -1,6 +1,6 @@
 // Guarda o site no aparelho para abrir na hora e sem internet.
 // VERSAO sai do conteúdo dos arquivos: rode "npm run versao" depois de mexer em docs/. O teste confere.
-const VERSAO = "051c9dd5e8";
+const VERSAO = "c6347f07df";
 const SITE = `girassombra-site-${VERSAO}`, DADOS = "girassombra-dados", LETRAS = "girassombra-letras";
 const ARQUIVOS = [
   "./", "estilo.css", "ajustes.js", "app.js", "base.js", "calculo.js", "cena.js", "clima.js", "dados.js", "horarios.js", "icones.js", "instalar.js",

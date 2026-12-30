@@ -43,6 +43,11 @@ jobs:
             --output "$RUNNER_TEMP/gtfs.zip" https://dados.mobilidade.rio/gtfs/schedule
           unzip -q "$RUNNER_TEMP/gtfs.zip" -d "$RUNNER_TEMP/gtfs"
 
+      # O mapa de itinerários costuma estar mais novo que o arquivo. Se ele falhar, ficam os complementos anteriores.
+      - name: Completar com o mapa oficial de itinerários
+        continue-on-error: true
+        run: node scripts/itinerarios.mjs "$RUNNER_TEMP/gtfs" "$(date -r "$RUNNER_TEMP/gtfs/feed_info.txt" +%F)"
+
       - name: Gerar os dados
         run: node scripts/gerar-dados.mjs "$RUNNER_TEMP/gtfs"
 
@@ -51,7 +56,7 @@ jobs:
 
       - name: Publicar se mudou
         run: |
-          git add docs/dados
+          git add docs/dados complemento
           if git diff --cached --quiet; then
             echo "Nada mudou desde a última atualização." >> "$GITHUB_STEP_SUMMARY"
             exit 0

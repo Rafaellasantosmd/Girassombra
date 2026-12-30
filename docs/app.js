@@ -75,7 +75,7 @@ const buscaLinha = criarBusca("linha", {
     if (n.replace(/^\D+/, "") === termo) return 2;
     return semAcento(`${l.numero} ${l.outro} ${l.nome}`).includes(termo) ? 3 : null;
   },
-  desenhar: (l) => [criar("b", { class: "placa" }, l.numero), criar("span", {}, l.nome)],
+  desenhar: (l) => [criar("b", { class: "placa" }, l.numero), criar("span", {}, l.nome, l.outro ? criar("small", {}, /^[A-Z]{0,4}\d/.test(l.outro) ? `Também conhecida como ${l.outro}` : l.outro) : "")],
   aoEscolher: escolherLinha,
   vazio: (t) => [`Não temos “${t}” nos dados da Prefeitura. Confira o número ou `, botao({ class: "no-texto" }, () => { $("modo-reta").checked = true; trocarModo(); buscaOrigem.campo.focus(); }, "procure de onde para onde"), "."],
 });

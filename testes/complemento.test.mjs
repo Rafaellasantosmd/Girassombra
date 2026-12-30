@@ -31,3 +31,13 @@ test("a linha oficial vale mais que a complementar de mesmo número", () => {
   assert.equal(juntar([["O1", "100", "A - B", "999"]], [c]).aceitos.length, 0);
   assert.equal(juntar([["O1", "100", "A - B", ""]], [c]).aceitos.length, 1);
 });
+
+test("linha do mapa oficial substitui a do GTFS só enquanto for mais nova", () => {
+  const c = conferir(linha({ id: "O1", fonte: "mapa", substitui: ["O1"] }));
+  const velha = [["O1", "999", "A - B", ""], ["O2", "100", "C - D", ""]];
+  const antes = juntar(velha, [c], "2026-06-03");
+  assert.deepEqual([antes.oficiais.map((l) => l[0]), antes.aceitos.length], [["O2"], 1]);
+  const depois = juntar(velha, [c], "2027-01-10");
+  assert.deepEqual([depois.oficiais.length, depois.aceitos.length], [2, 0]);
+  assert.throws(() => conferir(linha({ substitui: ["O1"] })), /mapa/);
+});

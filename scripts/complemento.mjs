@@ -35,11 +35,18 @@ export function conferir(l) {
     }
     return { destino: s.destino, circular: s.circular === true, paradas: s.paradas.map(([n, v, t]) => [n, v, Math.round(t)]), tracado: codificar(s.tracado) };
   });
-  return { linha: [l.id, l.numero.trim(), l.nome.trim(), l.outro ?? "", l.data], sentidos };
+  exigir(l.fonte === undefined || l.fonte === "mapa", "fonte só pode ser \"mapa\"");
+  exigir(l.substitui === undefined || (l.fonte === "mapa" && Array.isArray(l.substitui)), "só linha do mapa pode substituir uma oficial");
+  const linha = [l.id, l.numero.trim(), l.nome.trim(), l.outro ?? "", l.data];
+  if (l.fonte) linha.push(l.fonte);
+  return { linha, sentidos, substitui: l.substitui ?? [] };
 }
 
-/** Junta os complementos às linhas oficiais. Se a Prefeitura passar a publicar a linha, vale a dela. */
-export function juntar(oficiais, complementos) {
+/** Junta os complementos às linhas oficiais. Se a Prefeitura passar a publicar a linha, vale a dela.
+ * Linha do mapa oficial pode substituir a do GTFS (campo substitui) enquanto o mapa for mais novo que o arquivo. */
+export function juntar(todas, complementos, dataGtfs = "") {
+  const fora = new Set(complementos.filter((c) => c.linha[4] > dataGtfs).flatMap((c) => c.substitui));
+  const oficiais = todas.filter((l) => !fora.has(l[0]));
   const usados = new Set(oficiais.flatMap((l) => [l[0], l[1], l[3]]).filter(Boolean).map(chave));
   const aceitos = [];
   const dispensados = [];
@@ -49,7 +56,7 @@ export function juntar(oficiais, complementos) {
     nomes.forEach((n) => usados.add(n));
     aceitos.push(c);
   }
-  return { aceitos, dispensados };
+  return { oficiais, aceitos, dispensados };
 }
 
 export const lerComplementos = (pasta) => (fs.existsSync(pasta) ? fs.readdirSync(pasta) : []).filter((n) => n.endsWith(".json")).sort()

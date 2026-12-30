@@ -6,7 +6,7 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 
 ## O que faz
 
-- **Pela linha:** 494 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce. Dá para achar o ponto pelo nome ou pela localização.
+- **Pela linha:** 513 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce. Dá para achar o ponto pelo nome ou pela localização.
 - **De onde para onde:** estimativa em linha reta, para quando a linha não está nos dados.
 - **Em outra hora:** o lado em cada hora do dia, até quando a resposta vale e se ela muda na outra época do ano.
 - **Volta e link:** calcula a viagem de volta com um toque e compartilha a resposta pronta.
@@ -37,6 +37,7 @@ Não há dependências para instalar nem etapa de build.
 | `docs/mascote/` | O mascote. Os desenhos saem de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
 | `scripts/gerar-dados.mjs` | Gera `docs/dados` a partir do GTFS |
+| `scripts/itinerarios.mjs` | Completa as linhas com o mapa oficial de itinerários |
 | `complemento/` | Linhas que faltam no arquivo da Prefeitura |
 | `DESIGN.md` | Regras de cor, letra, mascote e escrita |
 | `testes/` | Testes do cálculo e dos dados |
@@ -57,7 +58,7 @@ O cálculo supõe céu aberto: não considera prédios, morros, túneis nem atra
 
 Toda segunda-feira, uma rotina do GitHub Actions baixa o GTFS da Prefeitura e gera `docs/dados`. Ela só publica se algo mudou e os testes passaram. Se o arquivo vier quebrado ou com mais de 10% das linhas faltando, a rotina falha e o site continua com os dados anteriores.
 
-O arquivo atual é de 03/06/2026 e algumas linhas em circulação não estão nele, como 222, 439 e 463. Linhas assim podem entrar por [`complemento/`](complemento/LEIA-ME.md), que a rotina não apaga.
+O arquivo atual é de 03/06/2026. Para as linhas que faltam nele ou mudaram depois, a rotina usa o mapa oficial de itinerários da Prefeitura, que é mais novo. O mapa não diz onde cada linha para, então nelas os pontos são estimados e o site avisa. Se o mapa não responder, ficam os trajetos anteriores. Outras linhas podem entrar por [`complemento/`](complemento/LEIA-ME.md), que a rotina não apaga.
 
 Para gerar no computador, baixe e abra o [GTFS da SMTR](https://dados.mobilidade.rio/gtfs/schedule) em uma pasta e rode:
 

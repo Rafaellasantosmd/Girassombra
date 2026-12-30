@@ -19,7 +19,7 @@ export function montarLinha(linha, sentidos, i, de, ate) {
   const para = s.circular ? "circular" : `para ${s.destino}`;
   return {
     reta: false, nomes, titulo: `Linha ${linha.numero} ${para}`, texto: `Linha ${linha.numero} ${para}, de ${nomes[0]} até ${nomes[1]}`,
-    ressalva: linha.estimada ? `Esta linha não está no arquivo da Prefeitura. O trajeto foi reconstruído pelo GPS dos ônibus em ${dataBR(linha.estimada)} e pode ter erros.` : "",
+    ressalva: linha.fonte === "mapa" ? `Trajeto do mapa oficial da Prefeitura de ${dataBR(linha.estimada)}. Os pontos de parada foram estimados pelo caminho e podem ter erros.` : linha.estimada ? `Esta linha não está no arquivo da Prefeitura. O trajeto foi reconstruído pelo GPS dos ônibus em ${dataBR(linha.estimada)} e pode ter erros.` : "",
     viagem: { modo: "linha", linha: linha.id, sentido: i, embarque: String(de), desembarque: String(ate) },
     pontos: pontosDaLinha(s, de, ate), paradas: paradasDaViagem(s, de, ate), volta: volta(linha, sentidos, i, de, ate),
   };
