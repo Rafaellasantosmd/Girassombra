@@ -4,8 +4,9 @@ import { CENARIOS, FAIXAS, desenharCena, desenharLateral } from "./cena.js";
 import { posicaoDoSol } from "./calculo.js";
 import { $, animar, agoraNoRio, avisar, botao, comDesenho, criar, memoria, telaLarga, toque, vibrar } from "./base.js";
 import { MASCOTES } from "./mascotes.js";
-import { BLOCOS, CORES, FAMILIAS, OPCOES, PADRAO, aoMudar, aplicar, coresDoTema, desfazer, mascoteAtual, mudar, podeDesfazer, prefs, validar } from "./preferencias.js";
+import { BLOCOS, CORES, FAMILIAS, OPCOES, PADRAO, aoMudar, aplicar, coresDoTema, desfazer, mascoteAtual, mudar, noEscuro, podeDesfazer, prefs, validar } from "./preferencias.js";
 import { acrescentar, aoMudarViagens, apagarTodas, todas, validarViagens } from "./viagens.js";
+import { acrescentarLugares, lugares, listaDeLugares, validarLugares } from "./lugares.js";
 import { aoEntrar } from "./telas.js";
 import { seletorDeCor, notaDaCor } from "./seletor.js";
 
@@ -27,15 +28,18 @@ function ceuDeAgora() {
 }
 const desenhadas = new WeakMap();
 export function desenharCenas() {
+  const ceu = ceuDeAgora(), noite = ceu.altura < -1 && !noEscuro();
+  document.querySelector(".abertura").toggleAttribute("data-noite", noite);
   for (const c of document.querySelectorAll(".cena")) {
     const [w, h] = [c.clientWidth, c.clientHeight];
     if (!w || !h) continue;
+    // No modo claro, as prévias ficam de dia: a pessoa precisa ver a cor de céu que está escolhendo.
     // Só redesenha se algo mudou, para não recomeçar a animação à toa.
-    const chave = JSON.stringify([w, h, prefs(), Math.floor(Date.now() / 6e5)]);
+    const chave = JSON.stringify([w, h, prefs(), noite, Math.floor(Date.now() / 6e5)]);
     if (desenhadas.get(c) === chave) continue;
     const primeira = !desenhadas.has(c) && c.closest(".abertura");
     desenhadas.set(c, chave);
-    c.innerHTML = desenharCena(prefs(), { largura: w, altura: h, livre: c.dataset.livre && telaLarga() ? Number(c.dataset.livre) : 0, ceu: ceuDeAgora(), sobra: c.closest(".abertura") ? 20 : 0 });
+    c.innerHTML = desenharCena(prefs(), { largura: w, altura: h, livre: c.dataset.livre && telaLarga() ? Number(c.dataset.livre) : 0, ceu: noite && !c.closest(".abertura") ? undefined : ceu, sobra: c.closest(".abertura") ? 20 : 0 });
     if (primeira) animar(c, "chegando"); // só na abertura do site
   }
 }
@@ -204,12 +208,12 @@ const paraBase64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t
 const deBase64 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 function criarCodigo() {
   const visual = Object.fromEntries(Object.entries(prefs()).filter(([k, x]) => x !== PADRAO[k]));
-  return `GS1.${paraBase64(JSON.stringify({ visual, viagens: todas().map(({ id, ...t }) => t) }))}`;
+  return `GS1.${paraBase64(JSON.stringify({ visual, viagens: todas().map(({ id, ...t }) => t), lugares: lugares() }))}`;
 }
 function lerCodigo(t) {
   const m = /^GS1\.([\w-]+)$/.exec(t.replace(/\s/g, ""));
   if (!m) return null;
-  try { const x = JSON.parse(deBase64(m[1])); return { visual: validar(x.visual), viagens: validarViagens(x.viagens) }; } catch { return null; }
+  try { const x = JSON.parse(deBase64(m[1])); return { visual: validar(x.visual), viagens: validarViagens(x.viagens), lugares: validarLugares(x.lugares) }; } catch { return null; }
 }
 function montarGuardados() {
   const codigo = criar("textarea", { id: "v-codigo", rows: 3, spellcheck: "false", autocomplete: "off", "aria-describedby": "v-codigo-dica" });
@@ -220,9 +224,9 @@ function montarGuardados() {
   const usar = botao({ class: "secundario" }, () => {
     const lido = lerCodigo(codigo.value);
     if (!lido) { avisar("Esse código não é do Girassombra ou veio cortado. Nada mudou."); return; }
-    const n = acrescentar(lido.viagens);
+    const n = acrescentar(lido.viagens), l = acrescentarLugares(lido.lugares), novos = [n && `${n} ${n === 1 ? "viagem" : "viagens"}`, l && `${l} ${l === 1 ? "lugar" : "lugares"}`].filter(Boolean);
     mudar(lido.visual);
-    avisar(`Ajustes aplicados${n ? ` e ${n} ${n === 1 ? "viagem acrescentada" : "viagens acrescentadas"}` : ""}.`);
+    avisar(`Ajustes aplicados.${novos.length ? ` Acrescentei ${novos.join(" e ")}.` : ""}`);
   }, "Usar o código colado");
   const original = botao({ class: "secundario" }, () => { mudar({ ...PADRAO }); avisar("Ajustes originais de volta. As viagens continuam.", { rotulo: "Desfazer", fazer: desfazer }); }, "Voltar aos ajustes originais");
   const apagar = botao({ class: "secundario perigo" }, () => { const voltar = apagarTodas(); avisar("Viagens apagadas deste aparelho.", { rotulo: "Desfazer", fazer: voltar }); }, "Apagar todas as viagens");
@@ -231,8 +235,9 @@ function montarGuardados() {
   contar();
   $("painel-guardados").append(
     criar("h2", {}, "Levar para outro aparelho"),
-    criar("p", { id: "v-codigo-dica" }, "Não tem cadastro: tudo fica guardado só neste aparelho. O código leva os seus ajustes e as suas viagens. Quem tiver o código vê os lugares das viagens, então mande só para você."),
+    criar("p", { id: "v-codigo-dica" }, "Não tem cadastro: tudo fica guardado só neste aparelho. O código leva os seus ajustes, viagens e lugares. Quem tiver o código vê tudo isso, então mande só para você."),
     criar("div", { class: "campo" }, criar("label", { for: "v-codigo" }, "Código"), codigo), criar("div", { class: "botoes" }, copiar, usar),
+    criar("h2", {}, "Lugares salvos"), listaDeLugares(),
     criar("h2", {}, "Recomeçar"), criar("div", { class: "botoes" }, original, apagar),
   );
 }

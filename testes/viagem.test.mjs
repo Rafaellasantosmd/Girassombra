@@ -6,6 +6,8 @@ import { abrirSentido, buscaPorTipo, desembarques, lugarDaParada, paradaMaisPert
 import { ladosDoDia, mudaQuando, naOutraEpoca, noRio, quandoVolta, situacao, sugerirVolta } from "../docs/horarios.js";
 import { comAgora, ehAgora, escreverLink, lerCaminho, lerLink, linkDoCaminho, selo, semAgora, viagemDoCaminho } from "../docs/link.js";
 
+import { TEMAS, contraste, noiteNoClaro } from "../docs/temas.js";
+
 const RIO = { lat: -22.9, lon: -43.3 }, NORTE = { lat: -22.8, lon: -43.3 };
 const pasta = new URL("../docs/dados/linha/", import.meta.url);
 const ler = (arquivo) => JSON.parse(fs.readFileSync(new URL(arquivo, pasta), "utf8")).map(abrirSentido);
@@ -111,4 +113,12 @@ test("BRT e executivo são achados pelo nome", () => {
   const com = (t) => linhas.filter(([id]) => buscaPorTipo(id, t) !== null).length;
   assert.ok(com("brt") >= 28 && com("frescao") >= 20 && com("frescao") === com("executivo"));
   assert.deepEqual([buscaPorTipo("20000221110", "brt 22"), buscaPorTipo("20000221110", "22"), buscaPorTipo("O0022AAA0A", "brt 22"), buscaPorTipo("E2110AAA0A", "fresc")], ["22", null, null, ""]);
+});
+
+test("à noite, no modo claro, o topo escurece e o texto dele continua legível em todos os temas", () => {
+  for (const { ceu, sombra } of Object.values(TEMAS)) for (const maximo of [false, true]) {
+    const n = noiteNoClaro(ceu, sombra, maximo);
+    assert.ok(contraste(n["--noite-topo"], n["--noite-topo-tinta"]) >= (maximo ? 7 : 4.5));
+    assert.ok(contraste(n["--noite-topo"], n["--noite-cena-astro"]) >= 4.5, "a lua aparece");
+  }
 });

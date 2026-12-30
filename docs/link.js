@@ -42,12 +42,15 @@ export function viagemDoCaminho(de, para) {
 /** @param {{sai:string, chega:string}} v @param {string} quando */
 export const linkDoCaminho = ({ sai, chega }, quando) => `#${new URLSearchParams({ sai, chega, quando })}`;
 
+/** @param {{lat:unknown, lon:unknown}} l */
+export const noRioDeJaneiro = ({ lat, lon }) => typeof lat === "number" && typeof lon === "number" && lat > -23.2 && lat < -22.6 && lon > -43.9 && lon < -43;
+
 /** @param {string} texto @returns {{de:Lugar, para:Lugar, local:string}|null} null se não for uma busca de caminho no Rio */
 export function lerCaminho(texto) {
   const p = new URLSearchParams(texto.replace(/^#/, "")), local = p.get("quando") ?? "";
   const [de, para] = ["sai", "chega"].map((k) => {
     const [lat, lon, nome = "", bairro = ""] = (p.get(k) ?? "").split("~"), l = { lat: Number(lat), lon: Number(lon), nome: nome.slice(0, 120), bairro: bairro.slice(0, 60) };
-    return l.nome && l.lat > -23.2 && l.lat < -22.6 && l.lon > -43.9 && l.lon < -43 ? l : null;
+    return l.nome && noRioDeJaneiro(l) ? l : null;
   });
   return de && para && ehQuando(local) ? { de, para, local } : null;
 }

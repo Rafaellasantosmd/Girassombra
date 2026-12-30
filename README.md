@@ -11,6 +11,7 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 - **Em outra hora:** o lado em cada hora do dia, até quando a resposta vale e se ela muda na outra época do ano.
 - **Volta e link:** pergunta a hora da volta e calcula o lado dela e compartilha a resposta pronta.
 - **Minhas viagens:** guarda viagens pela linha ou por endereço, com nome, cor e ícone. As de linha mostram o lado sem precisar abrir. A cor aparece na lista e no mapa.
+- **Lugares salvos:** até seis, como Casa e Trabalho, para não digitar o endereço de novo. Ficam só no aparelho.
 - **Ajustes:** aparência, leitura e movimento, preferências, instalação e o que está guardado. Fica só no aparelho.
 - **No celular:** dá para instalar na tela inicial. Depois da primeira visita, o cálculo funciona sem internet.
 - **Mapa:** mostra o caminho do ônibus, em que parte dele o sol bate em cada lado e de onde o sol vem. A mesma informação aparece em texto.

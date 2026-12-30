@@ -91,10 +91,12 @@
               <label for="busca-origem">De onde você sai</label>
               <input id="busca-origem" type="search" autocomplete="off" enterkeyhint="search" placeholder="Rua e número, lugar ou bairro" aria-describedby="erro-origem">
               <button class="secundario" type="button" id="onde-estou"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Usar onde estou agora</button>
+              <ul id="salvos-origem" class="salvos" aria-label="Lugares salvos" hidden></ul>
               <p id="contagem-origem" class="contagem" role="status"></p>
               <ul id="lista-origem" class="achados"></ul>
             </div>
             <div id="escolhido-origem" class="escolhido" hidden></div>
+            <button type="button" class="no-texto" id="salvar-origem" hidden>Salvar este lugar</button>
             <p class="erro" id="erro-origem" role="alert" hidden></p>
           </div>
           <button type="button" id="inverter" class="inverter" aria-label="Inverter saída e chegada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 15.5 8 19.5l4-4M16 20V5M12 8.5 16 4.5l4 4"/></svg></button>
@@ -102,10 +104,12 @@
             <div id="procurar-destino">
               <label for="busca-destino">Para onde você vai</label>
               <input id="busca-destino" type="search" autocomplete="off" enterkeyhint="search" placeholder="Rua e número, lugar ou bairro" aria-describedby="erro-destino">
+              <ul id="salvos-destino" class="salvos" aria-label="Lugares salvos" hidden></ul>
               <p id="contagem-destino" class="contagem" role="status"></p>
               <ul id="lista-destino" class="achados"></ul>
             </div>
             <div id="escolhido-destino" class="escolhido" hidden></div>
+            <button type="button" class="no-texto" id="salvar-destino" hidden>Salvar este lugar</button>
             <p class="erro" id="erro-destino" role="alert" hidden></p>
           </div>
         </div>
@@ -124,6 +128,7 @@
         </fieldset>
 
         <div class="enviar"><button class="principal" id="enviar" type="submit">Ver o melhor lado</button></div>
+        <p id="convite-montar" class="convite-montar" hidden><a href="#montar">Deixar do meu jeito</a><button type="button" class="no-texto" id="convite-nao" aria-label="Agora não, esconder este convite">Agora não</button></p>
       </form>
     </div>
   </section>
@@ -240,11 +245,10 @@
     <div class="painel"><div class="miolo">
       <a class="convite" href="#ajustes/aparencia"><span class="cena"></span><span class="convite-texto"><b>Deixe do seu jeito</b><small id="resumo-aparencia"></small></span></a>
       <ul class="menu">
-        <li><a href="#montar"><b>Montar passo a passo</b><small>Mascote, cores, cenário e ônibus</small></a></li>
         <li><a href="#ajustes/leitura"><b>Leitura e movimento</b><small id="resumo-leitura"></small></a></li>
         <li><a href="#ajustes/preferencias"><b>Preferências</b><small id="resumo-preferencias"></small></a></li>
         <li><a href="#ajustes/instalar"><b>Instalar e usar sem internet</b><small id="resumo-instalar"></small></a></li>
-        <li><a href="#ajustes/guardados"><b>O que está guardado</b><small>Levar para outro aparelho ou apagar</small></a></li>
+        <li><a href="#ajustes/guardados"><b>O que está guardado</b><small>Levar para outro aparelho, lugares salvos ou apagar</small></a></li>
         <li><a href="#ajustes/sobre"><b>Sobre</b><small>Como calcula, dados e privacidade</small></a></li>
       </ul>
       <p id="sem-memoria" class="erro" hidden>Este navegador não deixa guardar. O que você mudar vale só até fechar.</p>
@@ -259,7 +263,7 @@
       <div class="cena"></div>
       <div id="partes" class="miolo"></div>
     </div>
-    <div class="miolo" id="painel-aparencia"></div>
+    <div class="miolo" id="painel-aparencia"><a class="secundario montar-link" href="#montar">Montar passo a passo</a></div>
   </section>
 
   <section id="tela-leitura" aria-labelledby="titulo-leitura" hidden>
@@ -300,8 +304,8 @@
       <p>Compara a direção do ônibus em cada pedaço do trajeto com a posição do sol na hora em que ele passa ali. Soma o tempo de sol de cada lado e indica o que tem menos.</p>
       <p>Supõe céu aberto e ônibus no horário. Não conta prédios, morros nem túneis. Ainda falta conferir em viagens de verdade.</p>
       <h2>Privacidade</h2>
-      <p>Suas viagens e ajustes ficam só neste aparelho. Quem recebe um link seu vê os lugares daquela viagem.</p>
-      <p>Em “Por endereço”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não recebe nada disso, e os lugares só ficam neste aparelho se você tocar em “Guardar”. Pela linha, nada é enviado.</p>
+      <p>Suas viagens, lugares e ajustes ficam só neste aparelho. Quem recebe um link seu vê os lugares daquela viagem.</p>
+      <p>Em “Por endereço”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não recebe nada disso, e os lugares só ficam neste aparelho se você tocar em “Guardar” ou “Salvar este lugar”. Pela linha, nada é enviado.</p>
       <h2>Fontes</h2>
       <p>Previsão de nuvens: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0). Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles e OpenStreetMap.</p>
       <p>Caminhos e endereços: <a href="https://transitous.org/sources/">Transitous</a>, serviço voluntário, e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
@@ -322,6 +326,16 @@
     <p id="pontos-estado" class="contagem" role="status"></p>
     <ul id="lista-pontos" class="pontos"></ul>
   </div>
+</dialog>
+
+<dialog id="folha-lugar" class="folha" aria-labelledby="lugar-titulo">
+  <form id="lugar-form" method="dialog" class="folha-corpo">
+    <div class="folha-topo"><h2 id="lugar-titulo">Salvar este lugar</h2><button type="button" class="folha-fechar">Cancelar</button></div>
+    <p id="lugar-endereco" class="dica"></p>
+    <div id="lugar-prontos" class="botoes"></div>
+    <div class="campo"><label for="lugar-apelido">Outro nome</label><input type="text" id="lugar-apelido" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Academia, casa da vó"></div>
+    <button class="principal" type="submit">Salvar</button>
+  </form>
 </dialog>
 
 <dialog id="folha-volta" class="folha" aria-labelledby="volta-titulo">

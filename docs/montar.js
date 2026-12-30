@@ -1,10 +1,11 @@
 // Tela para montar o jeito do site em etapas: visualizador de um lado, escolhas do outro. Tudo vale na hora.
 import { $, animar, avisar, botao, criar, memoria, vibrar } from "./base.js";
-import { aoMudar, mascoteAtual, prefs } from "./preferencias.js";
+import { PADRAO, aoMudar, mascoteAtual, prefs } from "./preferencias.js";
 import { desenharCenas, pecasDeCores, pecasDoCenario, pecasDoMascote, pecasDoOnibus, sincronizar } from "./ajustes.js";
 import { aoEntrar, ir } from "./telas.js";
 
 const CHAVE = "girassombra:montar"; // "pendente" até a pessoa terminar ou pular
+const CHAVE_CONVITE = "girassombra:convite", VISUAL = ["tema", "cenario", "mascote", "onibus", "faixa", "corFaixa", "letreiro", "letra", "cantos"];
 const ETAPAS = [
   { nome: "Mascote", titulo: "Quem vai com você?", pecas: pecasDoMascote },
   { nome: "Cores", titulo: "Escolha as cores", pecas: pecasDeCores },
@@ -103,7 +104,7 @@ function terminar() {
 }
 function pular() {
   vibrar(6);
-  if (primeiraVez) { sair(inicio()); avisar("Tudo certo. Dá para montar depois, em Ajustes."); return; }
+  if (primeiraVez) { sair(inicio()); avisar("Tudo certo. Dá para montar depois, em Ajustes, “Deixe do seu jeito”."); return; }
   if (vindoDoSite) { memoria.gravar(CHAVE, "visto"); history.go(-passos() - 1); return; }
   sair(`${inicio()}#ajustes`);
 }
@@ -124,7 +125,12 @@ export function prepararMontar() {
   aoEntrar("montar", entrar);
   aoMudar(() => { if (!$("tela-montar").hidden) buscarPoses(); });
   addEventListener("load", () => setTimeout(buscarPoses, 1500));
-  document.querySelector('.menu a[href="#montar"]').addEventListener("click", () => { primeiraVez = false; vindoDoSite = true; });
+  document.querySelectorAll('a[href="#montar"]').forEach((a) => a.addEventListener("click", () => { primeiraVez = false; vindoDoSite = true; }));
+  // Convite na tela inicial: só para quem ainda está no visual original e não dispensou.
+  const convidar = (v = prefs()) => { $("convite-montar").hidden = memoria.ler(CHAVE_CONVITE) === false || VISUAL.some((k) => v[k] !== PADRAO[k]); };
+  $("convite-nao").addEventListener("click", () => { vibrar(6); memoria.gravar(CHAVE_CONVITE, false); $("convite-montar").hidden = true; avisar("Tudo bem. Se mudar de ideia, está em Ajustes, “Deixe do seu jeito”."); });
+  aoMudar(convidar);
+  convidar();
 
   // Só na primeira visita, que o começo do index.html percebe. Se a página demorou e a pessoa já está escrevendo, não interrompe.
   const raiz = document.documentElement, ocupada = document.activeElement?.matches("input,button") || $("busca-linha").value;

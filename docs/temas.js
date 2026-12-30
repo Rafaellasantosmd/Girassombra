@@ -39,6 +39,13 @@ function ajustar(cor, fundos, alvo) {
   return extremo;
 }
 
+// À noite, no modo claro, só o topo da tela de busca escurece. O resto do site não muda.
+const DA_NOITE = ["--topo", "--topo-tinta", "--topo-azul", "--topo-sobre-azul", "--cena-longe", "--cena-perto", "--cena-sombra", "--cena-astro", "--cena-chao"];
+export function noiteNoClaro(ceu, sombra, maximo) {
+  const e = calcularCores(ceu, sombra, true, maximo);
+  return Object.fromEntries(DA_NOITE.map((k) => [k.replace("--", "--noite-"), e[k]]));
+}
+
 /** Devolve as variáveis CSS de um dos dois modos. */
 export function calcularCores(ceuEscolhido, sombraEscolhida, escuro, maximo = false) {
   const fundo = maximo ? (escuro ? "#000000" : "#ffffff") : escuro ? misturar(sombraEscolhida, "#0c1118", 0.82) : "#ffffff";
@@ -67,7 +74,8 @@ const bloco = (v) => Object.entries(v).map(([k, c]) => `${k}:${c}`).join(";");
 /** CSS completo do tema, com os modos claro e escuro. modo: auto, claro ou escuro. */
 export function cssDoTema(ceu, sombra, modo, maximo) {
   const [c, e] = [false, true].map((x) => bloco(calcularCores(ceu, sombra, x, maximo)));
-  if (modo === "claro") return `:root{color-scheme:light;${c}}`;
+  const n = `:root{${bloco(noiteNoClaro(ceu, sombra, maximo))}}`;
+  if (modo === "claro") return `${n}:root{color-scheme:light;${c}}`;
   if (modo === "escuro") return `:root{color-scheme:dark;${e}}`;
-  return `:root{color-scheme:light;${c}}@media(prefers-color-scheme:dark){:root{color-scheme:dark;${e}}}`;
+  return `${n}:root{color-scheme:light;${c}}@media(prefers-color-scheme:dark){:root{color-scheme:dark;${e}}}`;
 }

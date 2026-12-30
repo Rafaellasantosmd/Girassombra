@@ -9,9 +9,9 @@ import { acharTrecho } from "./viagem.js";
 import { $, agoraNoRio, animar, botao, criar, dataBR, diaFalado, repassar, vibrar } from "./base.js";
 import { aoEntrar, ir, trocarEndereco } from "./telas.js";
 import { abrirFicha, aoMudarViagens, corDa, igual, ladrilho, novaFicha } from "./viagens.js";
-import { prefs } from "./preferencias.js";
 
 const LADOS = { esquerdo: "Sente do lado esquerdo", direito: "Sente do lado direito", "tanto-faz": "Tanto faz o lado", "sem-sol": "Sem sol nessa hora" };
+const CURTO = { esquerdo: "esquerdo", direito: "direito", "tanto-faz": "tanto faz", "sem-sol": "sem sol" };
 const SEM_HORARIO = "Ainda não há horários para esse dia. Tente uma data mais próxima.";
 const relogio = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const local = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }).format(d).replace(" ", "T");
@@ -115,20 +115,32 @@ function mostrar(estado, motivo) {
   $("lista-caminhos").replaceChildren(...(estado === "pronto" ? lista.map((c, i) => cartao(c, i, c === destaque)) : []));
   if (estado === "pronto" && lista.length) {
     animar($("lista-caminhos"), "surge");
-    if (!prefs().ocultos.split(",").includes("mapa")) porNoMapa(0);
   }
 }
 
+/** O primeiro vem aberto. Os outros mostram o que decide a escolha e abrem ao toque. */
 function cartao(c, i, destaque) {
   const conducoes = c.pernas.filter((p) => p.tipo === "conducao");
   const dia = local(c.saida).slice(0, 10), outroDia = dia !== atual.local.slice(0, 10);
+  c.aberto ??= i === 0;
+  const resumo = criar("p", { class: "caminho-lados", hidden: c.aberto && "" }, ...conducoes.map((p) => criar("span", {}, criar("b", { class: "placa" }, p.numero), p.mudou ? "confira" : p.sol ? CURTO[p.sol.lado] : "sem cálculo")));
+  const tudo = criar("div", { id: `caminho-tudo-${i}`, hidden: !c.aberto && "" });
+  const abrir = botao({ class: "caminho-abrir", "aria-expanded": String(c.aberto), "aria-controls": `caminho-tudo-${i}` }, () => {
+    vibrar(6);
+    c.aberto = !c.aberto;
+    if (!c.aberto && $("caixa-mapa").closest(".caminho") === li) soltarMapa();
+    abrir.setAttribute("aria-expanded", c.aberto);
+    [tudo.hidden, resumo.hidden] = [!c.aberto, c.aberto];
+    if (c.aberto) animar(tudo, "surge");
+  }, criar("span", {}, `${relogio.format(c.saida)} às ${relogio.format(c.chegada)}`), criar("span", {}, minutos(c.minutos)));
   const li = criar("li", { class: "caminho", "aria-labelledby": `caminho-${i}` },
-    criar("h2", { id: `caminho-${i}` }, `${relogio.format(c.saida)} às ${relogio.format(c.chegada)}`, criar("span", {}, minutos(c.minutos))),
+    criar("h2", { id: `caminho-${i}` }, abrir),
     criar("p", { class: "dica" }, `${c.trocas ? `${c.trocas} ${c.trocas === 1 ? "troca" : "trocas"}` : "Sem troca"}, ${c.andando} min a pé.`),
     outroDia ? criar("p", {}, criar("b", {}, `Só sai ${diaFalado(dia)}.`)) : "",
     destaque ? criar("p", { class: "etiqueta" }, "Menos sol no total") : "",
-    criar("ol", { class: "pernas" }, ...c.pernas.filter((p) => p.tipo === "conducao" || p.minutos > 0).map((p) => (p.tipo === "andar" ? criar("li", { class: "a-pe" }, `Ande ${p.minutos} min`) : perna(p, conducoes)))),
-    botao({ class: "secundario", id: `ver-mapa-${i}`, "aria-expanded": "false" }, () => { vibrar(); if (noMapa === i && $("caixa-mapa").parentElement) { soltarMapa(); } else { porNoMapa(i); } }, "Ver no mapa"));
+    resumo, tudo);
+  tudo.append(criar("ol", { class: "pernas" }, ...c.pernas.filter((p) => p.tipo === "conducao" || p.minutos > 0).map((p) => (p.tipo === "andar" ? criar("li", { class: "a-pe" }, `Ande ${p.minutos} min`) : perna(p, conducoes)))),
+    botao({ class: "secundario", id: `ver-mapa-${i}`, "aria-expanded": "false" }, () => { vibrar(); if (noMapa === i && !$("caixa-mapa").hidden) { soltarMapa(); } else { porNoMapa(i); } }, "Ver no mapa"));
   return li;
 }
 function perna(p) {
@@ -157,7 +169,7 @@ function soltarMapa() {
   $("mapa-caminho").replaceChildren();
   caixaDoMapa().hidden = true;
   $("guarda-mapa").append(caixaDoMapa()); // fora da lista, que é refeita a cada busca
-  document.querySelectorAll('.caminho [aria-expanded="true"]').forEach((b) => { b.setAttribute("aria-expanded", "false"); b.textContent = "Ver no mapa"; });
+  document.querySelectorAll('.caminho [id^="ver-mapa"]').forEach((b) => { b.setAttribute("aria-expanded", "false"); b.textContent = "Ver no mapa"; });
 }
 function cenaDe(c) {
   const conducoes = c.pernas.filter((p) => p.tipo === "conducao"), pedacos = c.pernas.filter((p) => p.pontos.length > 1).map((p) => ({ pontos: p.pontos, lados: p.tipo === "andar" ? p.pontos.map(() => "andando") : p.sol?.segmentos ?? p.pontos.map(() => "nenhum") }));

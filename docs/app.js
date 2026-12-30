@@ -15,6 +15,7 @@ import { mascoteAtual, prefs } from "./preferencias.js";
 import { POSE_POR_SITUACAO } from "./mascotes.js";
 import { abrirFicha, aoMudarViagens, corDa, igual, ladrilho, novaFicha, prepararViagens, todas } from "./viagens.js";
 import { prepararAjustes } from "./ajustes.js";
+import { aoMudarLugares, apelidoDe, lugares, prepararLugares, salvarLugar } from "./lugares.js";
 import { prepararMontar } from "./montar.js";
 import { prepararInstalar } from "./instalar.js";
 
@@ -115,9 +116,31 @@ const notaLocal = (l, termo) => {
   if (!n.includes(termo)) return null;
   return (n === termo ? 0 : n.startsWith(termo) ? 1 : n.includes(` ${termo}`) ? 2 : 3) + (l.bairro ? 0.5 : 0);
 };
-const desenharLocal = (l) => [criar("span", {}, l.nome, criar("small", {}, l.achado ? l.bairro || "Rio de Janeiro" : l.bairro ? `Ponto de ônibus, ${l.bairro}` : l.aqui ? "Pela localização do aparelho" : "Bairro"))];
+const desenharLocal = (l) => [criar("span", {}, apelidoDe(l) ? criar("b", { class: "apelido" }, apelidoDe(l)) : "", l.nome, criar("small", {}, l.achado ? l.bairro || "Rio de Janeiro" : l.bairro ? `Ponto de ônibus, ${l.bairro}` : l.aqui ? "Pela localização do aparelho" : "Bairro"))];
 const semLocal = (t) => [t.length > 2 ? "Não é bairro nem ponto de ônibus." : "Continue escrevendo."];
-const [buscaOrigem, buscaDestino] = ["origem", "destino"].map((id) => criarBusca(id, { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal, fora: buscarEndereco, limite: 4 }));
+const [buscaOrigem, buscaDestino] = ["origem", "destino"].map((id) => criarBusca(id, { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal, aoEscolher: (x) => aoEscolherLocal(id, x), fora: buscarEndereco, limite: 4 }));
+
+/** Lugares salvos aparecem com o campo vazio. Depois de escolher um novo, dá para salvar. A localização do aparelho não. */
+function aoEscolherLocal(id, x) {
+  $(`salvar-${id}`).hidden = !x || Boolean(x.aqui) || Boolean(apelidoDe(x));
+  mostrarSalvos();
+}
+function mostrarSalvos() {
+  for (const [id, b] of [["origem", buscaOrigem], ["destino", buscaDestino]]) {
+    $(`salvos-${id}`).hidden = !lugares().length || b.campo.value.trim() !== "";
+    $(`salvos-${id}`).replaceChildren(...lugares().map((l) => criar("li", {}, botao({ class: "lugar-salvo", "aria-label": `${l.apelido}, ${l.nome}` }, () => {
+      vibrar();
+      const { apelido, ...lugar } = l;
+      b.marcar(lugar);
+      $(`escolhido-${id}`).querySelector(".trocar").focus({ preventScroll: true });
+    }, l.apelido))));
+  }
+}
+for (const b of [buscaOrigem, buscaDestino]) b.campo.addEventListener("input", mostrarSalvos);
+aoMudarLugares(() => {
+  for (const b of [buscaOrigem, buscaDestino]) if (b.escolhido) b.marcar(b.escolhido);
+  mostrarSalvos();
+});
 
 function localizar(certo, errado) {
   if (!navigator.geolocation) { errado("Este navegador não informa a localização."); return; }
@@ -641,6 +664,9 @@ if (!location.hash && prefs().abrir === "viagens" && todas().length) history.rep
 trocarQuando();
 trocarModo();
 prepararViagens();
+prepararLugares();
+mostrarSalvos();
+for (const [id, b] of [["origem", buscaOrigem], ["destino", buscaDestino]]) $(`salvar-${id}`).addEventListener("click", () => salvarLugar(b.escolhido));
 prepararAjustes();
 prepararMontar();
 prepararCaminhos({ abrirResultado, estimar, usarLinha() { $("modo-linha").checked = true; trocarModo(); ir("#"); } });

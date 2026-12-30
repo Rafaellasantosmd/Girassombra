@@ -56,6 +56,8 @@ let passado = [];
 const ouvintes = [];
 /** Escolhas de agora. Não altere o objeto: use mudar(). */
 export const prefs = () => v;
+/** O site está no modo escuro agora? */
+export const noEscuro = () => v.modo === "escuro" || (v.modo === "auto" && matchMedia("(prefers-color-scheme:dark)").matches);
 /** O mascote escolhido, ou null para quem não quer nenhum. */
 export const mascoteAtual = (e = v) => (e.mascote === "nenhum" ? null : acharMascote(e.mascote));
 export const podeDesfazer = () => passado.length > 0;

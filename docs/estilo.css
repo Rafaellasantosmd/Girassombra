@@ -84,6 +84,24 @@ textarea{font-size:1rem;resize:vertical;overflow-wrap:anywhere}
 .escolha small{font-weight:400}
 .trocar,.no-texto{padding:0 .7rem;min-height:3rem;font-weight:600;color:var(--azul);text-decoration:underline;background:none;border:0;cursor:pointer}
 .no-texto{padding:0;min-height:1.6rem}
+[data-noite]{--topo:var(--noite-topo,#133561);--topo-tinta:var(--noite-topo-tinta,#fff);--topo-azul:var(--noite-topo-azul,#85a6d0);--topo-sobre-azul:var(--noite-topo-sobre-azul,#12181f);--cena-longe:var(--noite-cena-longe);--cena-perto:var(--noite-cena-perto);--cena-sombra:var(--noite-cena-sombra);--cena-astro:var(--noite-cena-astro);--cena-chao:var(--noite-cena-chao)}
+.salvos{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;margin:.6rem 0 0;padding:0}
+.salvos[hidden]{display:none}
+.lugar-salvo{min-height:3rem;padding:.3rem 1rem;font-weight:600;background:var(--escolha);border:2px solid var(--azul);border-radius:var(--canto);cursor:pointer}
+.apelido{display:block}
+[id^=salvar-]{min-height:3rem}
+#lugar-prontos{margin-bottom:1.2rem}
+.lugares{list-style:none;margin:0 0 1rem;padding:0}
+.lugares li{display:flex;align-items:center;gap:.8rem;padding:.6rem 0;border-bottom:1px solid var(--linha)}
+.lugares span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lugares :is(b,small){display:block}
+.lugares small{font-size:1rem;color:var(--suave)}
+.lugares .secundario{margin:0}
+.convite-montar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 1.4rem;margin:.4rem 0 0}
+.convite-montar[hidden]{display:none}
+.convite-montar a{display:inline-flex;align-items:center;min-height:3rem;font-weight:600}
+.convite-montar .no-texto{min-height:3rem;font-weight:400;color:var(--suave)}
+.montar-link{display:inline-flex;align-items:center;margin:0 0 1.2rem;text-decoration:none}
 .recentes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin-top:.7rem}
 .recentes p{margin:0;color:var(--suave)}
 .recentes ul{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -229,6 +247,12 @@ textarea{font-size:1rem;resize:vertical;overflow-wrap:anywhere}
 .caminho{margin-bottom:1rem;padding:1rem;border:2px solid var(--linha);border-radius:var(--canto)}
 .caminho h2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .8rem;margin:0 0 .2rem}
 .caminho .etiqueta{border-style:solid}
+.caminho-abrir{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .8rem;width:100%;min-height:3rem;align-items:center;padding:0 1.8rem 0 0;font:inherit;color:inherit;text-align:start;background:none;border:0;cursor:pointer}
+.caminho-abrir::after{content:"";position:absolute;right:.3rem;top:50%;width:.6rem;height:.6rem;border:solid var(--azul);border-width:0 3px 3px 0;translate:0 -70%;rotate:45deg}
+.caminho-abrir[aria-expanded=true]::after{translate:0 -20%;rotate:225deg}
+.caminho-lados{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;margin:.5rem 0 0;font-weight:600}
+.caminho-lados[hidden]{display:none}
+.caminho-lados span{display:inline-flex;align-items:center;gap:.5rem}
 .caminho .secundario{margin:.6rem 0 0}
 .perna{display:flex;align-items:start;gap:.8rem;width:100%;min-height:3.4rem;padding:.7rem;text-align:start;line-height:1.35;color:var(--tinta);background:var(--escolha);border:2px solid transparent;border-radius:var(--canto);cursor:pointer}
 .perna:disabled{cursor:default;border:2px dashed var(--linha);background:none}

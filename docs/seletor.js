@@ -4,12 +4,11 @@ import { TEMAS, calcularCores, contraste, misturar } from "./temas.js";
 import { hexParaHsv, hsvParaHex, lerHex, nomeDaCor } from "./cores.js";
 import { desenharLateral } from "./cena.js";
 import { abrirFolha, animar, avisar, botao, comDesenho, criar, memoria, prepararFolha, vibrar } from "./base.js";
-import { aoMudar, coresDoTema, desfazer, mudar, prefs } from "./preferencias.js";
+import { aoMudar, coresDoTema, desfazer, mudar, noEscuro, prefs } from "./preferencias.js";
 
 const CHAVE = "girassombra:cores-usadas", MAXIMO = 8;
 const EXTRAS = { "#f4a6c0": "Rosa claro", "#c9b6f2": "Lavanda", "#a8e6cf": "Menta", "#fff1cf": "Creme", "#c8553d": "Terracota", "#7a1f3d": "Vinho" };
 const doSite = (campo) => campo === "corCeu" || campo === "corSombra";
-const noEscuro = () => prefs().modo === "escuro" || (prefs().modo === "auto" && matchMedia("(prefers-color-scheme:dark)").matches);
 const usadas = () => { const l = memoria.ler(CHAVE); return Array.isArray(l) ? l.filter((c) => typeof c === "string" && lerHex(c) === c).slice(0, MAXIMO) : []; };
 const numero = (n) => n.toFixed(1).replace(".", ",");
 

@@ -43,6 +43,10 @@ Uma flor de óculos escuros, na sombra, de costas para o sol. O humor fica no ma
 - Faça: "Sente do lado esquerdo". Não faça: "Exposição solar otimizada à esquerda".
 - Sem travessão e sem rótulo em caixa alta. O letreiro do ônibus é a exceção.
 
+## Noite
+
+No modo claro, à noite, só o topo da tela de busca escurece, com lua e estrelas. As prévias dos Ajustes continuam de dia, para mostrar a cor de céu escolhida.
+
 ## Mapa
 
 - Cada lado tem cor e desenho próprios: laranja cheio é sol na esquerda, azul com fio branco é sol na direita, cinza é sem sol, pontilhado é a pé. As setas mostram o sentido.
