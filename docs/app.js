@@ -286,7 +286,7 @@ function desenharOnibus(lado) {
 
 /** Resultado na tela: {m, local, endereco}. m vem de viagem.js e local é "2026-12-30T08:00" no Rio. */
 let atual = null;
-let pedido = 0;
+let pedido = 0, mostrada = null;
 const enderecoDe = (m, local) => (m.viagem.modo === "reta" && !(m.viagem.origem && m.viagem.destino) ? "#resultado" : escreverLink(m.viagem, local, m.nomes));
 const compartilhavel = () => atual.endereco !== "#resultado";
 function abrirResultado(m, local) {
@@ -327,9 +327,10 @@ function mostrarResultado(soHora) {
   estado("pronto", ...TEXTOS[r.lado]);
   $("etiqueta-reta").hidden = !m.reta;
   $("onibus").innerHTML = desenharOnibus(r.lado);
-  animar($("onibus"), "chegando");
-  animar($("resposta"), "salta");
-  vibrar(15);
+  // A entrada é da resposta nova. Mudar a hora só se mexe se o lado mudar, e voltar para a mesma resposta não repete nada.
+  const nova = mostrada?.m !== m || mostrada.lado !== r.lado;
+  if (nova) { animar($("onibus"), "chegando"); animar($("resposta"), "salta"); vibrar(15); }
+  mostrada = { m, lado: r.lado };
   $("resumo-titulo").textContent = `${m.titulo}, ${diaFalado(dia)} às ${hora}`;
   $("resumo-de").textContent = m.nomes[0];
   $("resumo-ate").textContent = m.nomes[1];
@@ -348,7 +349,7 @@ function mostrarResultado(soHora) {
   // São mais de cem contas. Em celular lento, espera a troca de tela terminar para a animação não engasgar.
   const este = atual;
   if (soHora) mostrarHorarios(r.lado, true); else setTimeout(() => { if (atual === este) mostrarHorarios(r.lado, false); }, parado() ? 0 : 380);
-  mostrarSol(r);
+  mostrarSol(r, nova);
   mostrarNuvens(r.lado, local);
   if (soHora) $("anuncio").textContent = `Saindo às ${hora}: ${TEXTOS[r.lado][0]}.`;
   esperarMapa(r);
@@ -384,7 +385,7 @@ function mostrarHorarios(lado, soHora) {
   if (soHora && marcada) marcada.focus({ preventScroll: true });
 }
 
-function mostrarSol(r) {
+function mostrarSol(r, nova) {
   const { m } = atual;
   // Em linha reta não há trechos de verdade, então porcentagem daria uma precisão que não existe.
   for (const id of ["bloco-barras", "bloco-trechos"]) $(id).hidden = m.reta || r.lado === "sem-sol";
@@ -393,7 +394,7 @@ function mostrarSol(r) {
     cheio.style.width = porcento(r.sol[l]);
     return criar("div", { class: "barra" }, criar("span", {}, `Lado ${l}`), criar("span", {}, `${porcento(r.sol[l])} da viagem`), criar("div", { class: "trilho", "aria-hidden": "true" }, r.sol[l] > 0 ? cheio : ""));
   }));
-  animar($("barras"), "chegando");
+  if (nova) animar($("barras"), "chegando");
   const total = m.pontos.at(-1).t - m.pontos[0].t, minutos = (s) => Math.round(s / 60);
   let passado = 0;
   $("trechos").replaceChildren(...r.trechos.map((t, i) => {

@@ -78,7 +78,7 @@ let folha = document.getElementById("tema-salvo");
 export function aplicar() {
   const raiz = document.documentElement, [ceu, sombra] = coresDoTema();
   const css = cssDoTema(ceu, sombra, v.modo, v.contraste)
-    + `:root{--titulo:${FAMILIAS[v.letra]},"Barlow Semi Condensed",system-ui,sans-serif;--peso-titulo:${v.letra === "cartaz" ? 400 : 700};--texto:${v.letra === "facil" ? FAMILIAS.facil : "Barlow"},system-ui,sans-serif;--canto:${{ reto: "0", medio: ".8rem", redondo: "1.6rem" }[v.cantos]};font-size:${{ normal: 100, grande: 118, enorme: 137 }[v.tamanho]}%}`;
+    + `:root{--titulo:${FAMILIAS[v.letra]},"Barlow Semi Condensed",system-ui,sans-serif;--peso-titulo:${v.letra === "cartaz" ? 400 : 700};--texto:${v.letra === "facil" ? FAMILIAS.facil : "Barlow"},system-ui,sans-serif;--canto:${{ reto: "0", medio: ".8rem", redondo: "1.6rem" }[v.cantos]};font-size:calc(var(--tela,1)*${{ normal: 100, grande: 118, enorme: 137 }[v.tamanho]}%)}`;
   if (!folha) { folha = document.createElement("style"); folha.id = "tema-salvo"; document.head.append(folha); }
   folha.textContent = css;
   memoria.gravar(CHAVE_CSS, css);

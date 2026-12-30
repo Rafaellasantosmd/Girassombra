@@ -33,16 +33,23 @@ export function diaFalado(dia) {
 }
 
 /* ---------- movimento e vibração ---------- */
+const vezes = new WeakMap();
 const menosMovimento = matchMedia("(prefers-reduced-motion:reduce)");
 export const parado = () => menosMovimento.matches || document.documentElement.hasAttribute("data-parado");
 export const toque = { ligado: true, existe: "vibrate" in navigator };
 export function vibrar(ms = 10) { if (toque.ligado && toque.existe && navigator.userActivation?.hasBeenActive) navigator.vibrate(ms); }
-/** Repete a animação de uma classe, mesmo que ela já tenha rodado. */
+/** Tela larga, com as abas em cima. Celular em "Site para computador" não conta (ver index.html). */
+export const telaLarga = () => innerWidth >= 672 && !document.documentElement.hasAttribute("data-celular");
+/** Roda a animação de uma classe uma vez. A classe sai no fim: se ficasse, a animação voltaria toda vez que a tela reaparece. */
 export function animar(el, classe) {
   el.classList.remove(classe);
   if (parado()) return;
   void el.offsetWidth;
   el.classList.add(classe);
+  const finitas = el.getAnimations({ subtree: true }).filter((a) => a.effect.getComputedTiming().iterations !== Infinity);
+  const vez = (vezes.get(el) ?? 0) + 1;
+  vezes.set(el, vez);
+  Promise.allSettled(finitas.map((a) => a.finished)).then(() => { if (vezes.get(el) === vez) el.classList.remove(classe); });
 }
 
 /* ---------- aviso rápido ---------- */
@@ -80,7 +87,7 @@ export function prepararFolha(d) {
   // Tocar fora fecha. O conteúdo ocupa a folha toda, então só o fundo tem o próprio dialog como alvo.
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
   d.querySelector(".folha-fechar")?.addEventListener("click", () => d.close());
-  topo.addEventListener("pointerdown", (e) => { if (e.target.closest("button,input") || innerWidth >= 672) return; inicio = e.clientY; desde = e.timeStamp; topo.setPointerCapture(e.pointerId); d.classList.add("puxando"); });
+  topo.addEventListener("pointerdown", (e) => { if (e.target.closest("button,input") || telaLarga()) return; inicio = e.clientY; desde = e.timeStamp; topo.setPointerCapture(e.pointerId); d.classList.add("puxando"); });
   topo.addEventListener("pointermove", (e) => { if (inicio !== null) d.style.setProperty("--puxada", `${Math.max(0, e.clientY - inicio)}px`); });
   const soltar = (e) => {
     if (inicio === null) return;

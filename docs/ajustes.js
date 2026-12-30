@@ -2,7 +2,7 @@
 import { TEMAS, calcularCores } from "./temas.js";
 import { CENARIOS, FAIXAS, desenharCena, desenharLateral } from "./cena.js";
 import { posicaoDoSol } from "./calculo.js";
-import { $, animar, agoraNoRio, avisar, botao, comDesenho, criar, memoria, toque, vibrar } from "./base.js";
+import { $, animar, agoraNoRio, avisar, botao, comDesenho, criar, memoria, telaLarga, toque, vibrar } from "./base.js";
 import { BLOCOS, CORES, FAMILIAS, OPCOES, PADRAO, TITULO, aoMudar, aplicar, coresDoTema, desfazer, mudar, podeDesfazer, prefs, validar } from "./preferencias.js";
 import { acrescentar, aoMudarViagens, apagarTodas, todas, validarViagens } from "./viagens.js";
 import { aoEntrar } from "./telas.js";
@@ -31,9 +31,10 @@ function desenharCenas() {
     // Só redesenha se algo mudou, para não recomeçar a animação à toa.
     const chave = JSON.stringify([w, h, prefs(), Math.floor(Date.now() / 6e5)]);
     if (desenhadas.get(c) === chave) continue;
-    if (!desenhadas.has(c)) animar(c, "chegando");
+    const primeira = !desenhadas.has(c) && c.closest(".abertura");
     desenhadas.set(c, chave);
-    c.innerHTML = desenharCena(prefs(), { largura: w, altura: h, livre: c.dataset.livre && w > 672 ? Number(c.dataset.livre) : 0, ceu: ceuDeAgora(), sobra: c.closest(".abertura") ? 20 : 0 });
+    c.innerHTML = desenharCena(prefs(), { largura: w, altura: h, livre: c.dataset.livre && telaLarga() ? Number(c.dataset.livre) : 0, ceu: ceuDeAgora(), sobra: c.closest(".abertura") ? 20 : 0 });
+    if (primeira) animar(c, "chegando"); // só na abertura do site
   }
 }
 

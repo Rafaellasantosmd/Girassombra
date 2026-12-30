@@ -12,16 +12,18 @@ Uma flor de óculos escuros, na sombra, de costas para o sol. O humor fica no ma
 ## Celular primeiro
 - Desenhe em 360 x 740. O campo de busca e o botão principal aparecem sem rolar.
 - As três abas ficam embaixo. Tela de dentro desliza da direita e tem voltar no alto. Escolha longa abre em folha que sobe de baixo.
-- Alvo de toque com pelo menos 44 px. Nada pode depender de deslizar o dedo: sempre há um botão que faz o mesmo.
+- Alvo de toque com pelo menos 48 px. Nada pode depender de deslizar o dedo: sempre há um botão que faz o mesmo.
+- No celular em "Site para computador", o navegador finge uma tela larga. O começo do `index.html` percebe isso, marca `data-celular` e aumenta tudo por `--tela`. Regras de tela larga ficam sob `:root:not([data-celular])`, e o código pergunta por `telaLarga()`.
 - Cada tela tem endereço próprio, para o voltar do celular funcionar.
 
 ## Movimento
 - Movimento explica: de onde a tela veio, o que mudou, de que lado está o sol. Só o mascote e os raios se mexem sem motivo, e devagar.
 - Toque responde em menos de 0,1 s e nenhuma troca passa de 0,5 s. A chegada do ônibus e a do sol podem passar um pouco.
 - Tudo fica no bloco "movimento" de `estilo.css`, que não roda com "Animações" desligado nem com o pedido de menos movimento do aparelho.
+- A entrada de um desenho roda uma vez: a do ônibus do topo só na abertura do site, a do resultado só quando a resposta é nova. Use `animar()`, que tira a classe no fim.
 
 ## Letra
-- `--titulo` em títulos, rótulos e botão principal. `--texto` no resto. Nada abaixo de 15 px.
+- `--titulo` em títulos, rótulos e botão principal. `--texto` no resto. Nada abaixo de 16 px, e o texto comum tem 18 px.
 
 ## Mascote
 - Um só, sem edição. Use os SVGs de `mascote/`. Não mude cor, óculos ou proporção.

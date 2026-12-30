@@ -118,12 +118,26 @@ function objeto(/** @type {string} */ tipo) {
 const BRACOS = {
   baixo: [66, 34, 36, -8, 128], alto: [94, -14, 62, 34, 24], cintura: [26, 34, 84, -2, 236], segura: [90, 22, 48, 44, 70], aponta: [102, 6, 50, 26, 84], ombros: [84, 10, 48, 44, 40],
 };
-function braco(/** @type {number} */ lado, /** @type {string} */ tipo, /** @type {string} */ cor, /** @type {string} */ item) {
-  const [x, y, cx, cy, ang] = BRACOS[tipo];
-  const d = `M0 0Q${cx} ${cy} ${x} ${y}`;
+/** Caule e braços são uma peça só: primeiro o contorno de todos, depois o verde de todos, sem linha entre eles. */
+function planta(/** @type {string[]} */ tipos, /** @type {string} */ cor) {
+  const ramos = tipos.map((tipo, i) => {
+    const [x, yMao, cx, cy] = BRACOS[tipo], y = yMao - 8, l = i ? 1 : -1;
+    // Sai na horizontal, para os dois braços formarem um arco contínuo por cima do caule.
+    const p = [[0, 0], [Math.min(26, cx * 0.6), 0], [cx, cy - 4], [x, y]];
+    const em = (/** @type {number} */ t) => [0, 1].map((k) => (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t * t * p[2][k] + t ** 3 * p[3][k]);
+    const [ax, ay] = em(0.2).map((n) => +n.toFixed(1));
+    // O segundo traço arredonda o canto entre o braço e o caule.
+    return `M0 0C${l * p[1][0]} 0 ${l * cx} ${cy - 4} ${l * x} ${y}M${l * ax} ${ay}Q${l} 2 0 17`;
+  }).join("");
+  const d = `M0 0V42${ramos}`;
+  return `<g transform="translate(120 206)">${traco(d, TINTA, 19)}${traco(d, cor, 10)}</g>`;
+}
+/** Folha da ponta e o que ela segura. */
+function ponta(/** @type {number} */ lado, /** @type {string} */ tipo, /** @type {string} */ cor, /** @type {string} */ item) {
+  const [x, yMao, , , ang] = BRACOS[tipo], y = yMao - 8;
   const folha = `<g transform="translate(${x} ${y}) rotate(${ang})">${forma("M0 8C-19 0-19-22 0-38 19-22 19 0 0 8Z", cor, 4.500)}${traco("M0 2V-22", escura(cor), 3.500)}</g>`;
-  const coisa = item && item !== "nada" ? `<g transform="translate(${x + 2} ${y - 6}) scale(${lado} 1)">${objeto(item)}</g>` : "";
-  return `<g transform="translate(120 196) scale(${lado} 1)">${traco(d, TINTA, 15)}${traco(d, cor, 7)}${coisa ? coisa + `<g transform="translate(${x} ${y + 3}) rotate(60) scale(.62)">${forma("M0 12C-19 4-19-22 0-34 19-22 19 4 0 12Z", cor, 6)}</g>` : folha}</g>`;
+  const coisa = item && item !== "nada" ? `<g transform="translate(${x + 2} ${y - 6}) scale(${lado} 1)">${objeto(item)}</g><g transform="translate(${x} ${y + 3}) rotate(60) scale(.62)">${forma("M0 12C-19 4-19-22 0-34 19-22 19 4 0 12Z", cor, 6)}</g>` : folha;
+  return `<g transform="translate(120 206) scale(${lado} 1)">${coisa}</g>`;
 }
 
 /** @type {Record<string, string>} */
@@ -181,9 +195,9 @@ export function desenharMascote(e, o = {}) {
     "tanto-faz": ["ombros", "ombros"], duvida: ["ombros", "cintura"], dormindo: ["baixo", "baixo"],
   };
   const [be, bd] = POSES[humor === "normal" ? e.pose : humor] ?? POSES.acenar;
-  const corpo = cabecaSo ? "" : amigo(e.amigo) + traco("M120 150Q114 200 120 246", TINTA, 19) + traco("M120 150Q114 200 120 246", f, 10)
-    + vaso(e, id);
-  const bracos = cabecaSo ? "" : braco(-1, be, f, humor === "direita" ? item : "") + braco(1, bd, f, bd === "segura" ? item : "");
+  // O traço escuro atrás da flor tapa os vãos brancos entre as pétalas e o caule.
+  const corpo = cabecaSo ? "" : amigo(e.amigo) + traco("M108 194H132", TINTA, 14);
+  const bracos = cabecaSo ? "" : planta([be, bd], f) + vaso(e, id) + ponta(-1, be, f, humor === "direita" ? item : "") + ponta(1, bd, f, bd === "segura" ? item : "");
   const rosto = bola(120, 112, 49, e.corRosto) + `<path d="M150 76A46.500 46.500 0 0 1 104 155.700 54 54 0 0 0 150 76Z" fill="#2a0f45" fill-opacity=".2"/>`;
   const semSol = dorme || e.oculos === "nenhum";
   const cara = bochechas(e.bochecha, tracoRosto) + (semSol ? olhos(dorme, tracoRosto) : "")
