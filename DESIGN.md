@@ -39,3 +39,10 @@ Uma flor de óculos escuros, na sombra, de costas para o sol. O humor fica no ma
 ## Escrita
 - Faça: "Sente do lado esquerdo". Não faça: "Exposição solar otimizada à esquerda".
 - Sem travessão e sem rótulo em caixa alta. O letreiro do ônibus é a exceção.
+
+## Mapa
+
+- Cada lado tem cor e desenho próprios: laranja cheio é sol na esquerda, azul com fio branco é sol na direita, cinza é sem sol, pontilhado é a pé. As setas mostram o sentido.
+- O sol fica na borda de onde ele vem. Quase a pino, sem raios. À noite, some.
+- Sem o caminho real, só os dois lugares aparecem. Linha reta nunca: pareceria o trajeto.
+- O texto embaixo do mapa diz o mesmo que o desenho, e as fontes ficam ali, sem cobrir o mapa.

@@ -106,6 +106,27 @@ export function paradaMaisPerto(s, indices, lugar) {
     .reduce((/** @type {{i:number, metros:number}|null} */ a, b) => (!a || b.metros < a.metros ? b : a), null);
 }
 
+/**
+ * Trecho da linha que sobe e desce perto destes dois lugares, o mais perto dos dois. Em empate, o mais curto.
+ * @param {Sentido[]} sentidos @param {Lugar} de @param {Lugar} ate @param {number} raio em metros
+ * @returns {{sentido:number, de:number, ate:number}|null}
+ */
+export function trechoPerto(sentidos, de, ate, raio) {
+  let melhor = null, menor = Infinity;
+  sentidos.forEach((s, k) => {
+    const perto = (/** @type {Lugar} */ l) => s.paradas.map((_, i) => ({ i, metros: distancia(lugarDaParada(s, i), l) })).filter((p) => p.metros <= raio);
+    const descidas = perto(ate);
+    for (const a of perto(de)) {
+      const possiveis = desembarques(s, a.i);
+      for (const b of descidas) {
+        const custo = a.metros + b.metros + (b.i > a.i ? b.i - a.i : s.paradas.length + b.i - a.i) * 0.5;
+        if (custo < menor && possiveis.includes(b.i)) { menor = custo; melhor = { sentido: k, de: a.i, ate: b.i }; }
+      }
+    }
+  });
+  return melhor;
+}
+
 /** Paradas da viagem com o tempo desde o embarque. @param {Sentido} s @param {number} de @param {number} ate @returns {{nome:string, t:number}[]} */
 export function paradasDaViagem(s, de, ate) {
   const trecho = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ soma) => s.paradas.slice(a, b + 1).map((p) => ({ nome: p.nome, t: p.t - s.paradas[a].t + soma }));

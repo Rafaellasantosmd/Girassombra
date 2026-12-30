@@ -7,13 +7,13 @@ O girassol vira para o sol. O Girassombra vira para a sombra: você diz qual ôn
 ## O que faz
 
 - **Pela linha:** 513 linhas da Prefeitura, com o trajeto entre o ponto em que você sobe e o ponto em que desce. Dá para achar o ponto pelo nome ou pela localização.
-- **De onde para onde:** estimativa em linha reta, para quando a linha não está nos dados.
+- **De onde para onde:** de um endereço a outro, mostra os ônibus e BRTs, as trocas e o lado em cada um. Trem, metrô e VLT ainda não entram. Precisa de internet. Se a busca falhar, sobra a estimativa pela direção geral.
 - **Em outra hora:** o lado em cada hora do dia, até quando a resposta vale e se ela muda na outra época do ano.
 - **Volta e link:** calcula a viagem de volta com um toque e compartilha a resposta pronta.
 - **Minhas viagens:** guarda viagens e mostra o lado de cada uma sem precisar abrir.
 - **Ajustes:** aparência, leitura e movimento, preferências, instalação e o que está guardado. Fica só no aparelho.
 - **No celular:** dá para instalar na tela inicial. Depois da primeira visita, o cálculo funciona sem internet.
-- **Mapa:** mostra em que parte do caminho o sol bate em cada lado. A mesma informação aparece em texto.
+- **Mapa:** mostra o caminho do ônibus, em que parte dele o sol bate em cada lado e de onde o sol vem. A mesma informação aparece em texto.
 
 ## Abrir no computador
 
@@ -30,7 +30,8 @@ Não há dependências para instalar nem etapa de build.
 | `docs/` | O site publicado. O nome é exigência do GitHub Pages |
 | `docs/calculo.js`, `horarios.js` | Posição do sol, lado do ônibus e resposta em outras horas. Só contas |
 | `docs/dados.js`, `viagem.js`, `link.js` | Leitura dos dados, montagem da viagem e viagem escrita no endereço |
-| `docs/app.js`, `mapa.js`, `clima.js` | Busca, resultado, mapa e previsão de nuvens |
+| `docs/app.js`, `mapa.js`, `ceu.js`, `clima.js` | Busca, resultado, mapa, texto do sol e previsão de nuvens |
+| `docs/rotas.js`, `caminhos.js` | Busca de endereço e de caminhos pela [Transitous](https://transitous.org), e a tela de opções. Só consulta quando a pessoa pede e guarda a resposta por 10 minutos |
 | `docs/telas.js`, `base.js` | Navegação entre telas e peças usadas por todas |
 | `docs/ajustes.js`, `preferencias.js`, `temas.js`, `cena.js`, `icones.js` | Ajustes, cores com contraste garantido e desenhos |
 | `docs/seletor.js`, `cores.js` | Seletor de cores e as contas dele |

@@ -19,11 +19,29 @@ export function escreverLink(v, quando, nomes = []) {
   return `#${p}`;
 }
 
+const ehQuando = (/** @type {string} */ q) => /^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(q) && !Number.isNaN(Date.parse(q));
+
+/** @typedef {{nome:string, bairro:string, lat:number, lon:number}} Lugar */
+/** Busca "de tal até tal" escrita no endereço. @param {Lugar} de @param {Lugar} para @param {string} quando */
+export function escreverCaminho(de, para, quando) {
+  const lugar = (/** @type {Lugar} */ l) => [l.lat.toFixed(5), l.lon.toFixed(5), l.nome.replaceAll("~", " "), l.bairro].join("~");
+  return `#${new URLSearchParams({ sai: lugar(de), chega: lugar(para), quando })}`;
+}
+/** @param {string} texto @returns {{de:Lugar, para:Lugar, local:string}|null} null se não for uma busca de caminho no Rio */
+export function lerCaminho(texto) {
+  const p = new URLSearchParams(texto.replace(/^#/, "")), local = p.get("quando") ?? "";
+  const [de, para] = ["sai", "chega"].map((k) => {
+    const [lat, lon, nome = "", bairro = ""] = (p.get(k) ?? "").split("~"), l = { lat: Number(lat), lon: Number(lon), nome: nome.slice(0, 120), bairro: bairro.slice(0, 60) };
+    return l.nome && l.lat > -23.2 && l.lat < -22.6 && l.lon > -43.9 && l.lon < -43 ? l : null;
+  });
+  return de && para && ehQuando(local) ? { de, para, local } : null;
+}
+
 /** @param {string} texto parte do endereço depois do # @returns {{viagem:Viagem, quando:string, selo:string}|null} null se não for uma viagem */
 export function lerLink(texto) {
   const p = new URLSearchParams(texto.replace(/^#/, ""));
   const quando = p.get("quando") ?? "";
-  if (!/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(quando) || Number.isNaN(Date.parse(quando))) return null;
+  if (!ehQuando(quando)) return null;
   const linha = p.get("linha")?.split("~");
   if (linha) {
     const [id, sentido, embarque, desembarque, s = ""] = linha;

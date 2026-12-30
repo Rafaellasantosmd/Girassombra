@@ -188,10 +188,46 @@ textarea{font-size:1rem;resize:vertical;overflow-wrap:anywhere}
 #trechos li[data-sol=nenhum]::before{background:var(--fundo)}
 .cores{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin:0 0 .75rem;font-weight:600}
 .cores li{display:flex;align-items:center;gap:.5rem}
-#mapa{color:#12181f;height:min(24rem,60vh);border:2px solid var(--linha);border-radius:var(--canto);overflow:hidden}
-#mapa:empty{display:none}
-#mapa .maplibregl-map{font:inherit}
+.mapa{position:relative;color:#12181f;height:min(24rem,60vh);border:2px solid var(--linha);border-radius:var(--canto);overflow:hidden}
+.mapa:empty,.mapa:empty+.fontes-mapa{display:none}
+.fontes-mapa{margin:.4rem 0 0;color:var(--suave);font-size:1rem}
+.fontes-mapa a{color:inherit}
+.mapa.maplibregl-map{font:inherit}
 .pino{padding:.2rem .5rem;background:#12181f;color:#fff;font:700 1rem/1.2 "Barlow Semi Condensed",Barlow,sans-serif;border:2px solid #fff;border-radius:.3rem}
+/* O sol fica na borda de onde ele vem, com os raios entrando. A posição sai de mapa.js. */
+.sol-no-mapa{position:absolute;left:50%;top:50%;z-index:2;width:0;height:0;pointer-events:none}
+.sol-no-mapa svg{position:absolute;left:-60px;top:-60px;overflow:visible}
+.sol-no-mapa circle{fill:#ffb01f;stroke:#12181f;stroke-width:3}
+.sol-no-mapa path{fill:none;stroke:#e8590c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.sol-no-mapa[data-a-pino] .feixe{display:none}
+.mapa .pino{z-index:3}
+.sol-texto{margin:.6rem 0 0;font-weight:600}
+/* O aviso de dois dedos vira uma etiqueta embaixo, em vez de escurecer o mapa todo. */
+.mapa .maplibregl-cooperative-gesture-screen{inset:auto 0 .6rem;z-index:3;padding:0 3.2rem;background:none;font:600 1rem/1.25 Barlow,system-ui,sans-serif;color:#fff}
+.mapa .maplibregl-cooperative-gesture-screen>*{padding:.3rem .7rem;background:#12181f;border-radius:.4rem;text-align:center}
+
+/* ---------- caminhos ---------- */
+.cabeca h1+p{margin:.35rem 0 0}
+#lista-caminhos,.pernas{list-style:none;margin:0;padding:0}
+.caminho{margin-bottom:1rem;padding:1rem;border:2px solid var(--linha);border-radius:var(--canto)}
+.caminho h2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .8rem;margin:0 0 .2rem}
+.caminho .etiqueta{border-style:solid}
+.caminho .secundario{margin:.6rem 0 0}
+.perna{display:flex;align-items:start;gap:.8rem;width:100%;min-height:3.4rem;padding:.7rem;text-align:start;line-height:1.35;color:var(--tinta);background:var(--escolha);border:2px solid transparent;border-radius:var(--canto);cursor:pointer}
+.perna:disabled{cursor:default;border:2px dashed var(--linha);background:none}
+.perna b,.perna span span{display:block}
+.perna b{font-size:1.2rem;line-height:1.2;margin-bottom:.2rem}
+.perna b:is([data-lado=esquerdo],[data-lado=direito]){color:var(--azul)}
+.perna .placa{margin-top:.1rem}
+.a-pe{padding:.4rem 0 .4rem 1.5rem;margin-left:1.6rem;border-left:4px dotted var(--linha);color:var(--suave)}
+#caixa-mapa{margin-top:.8rem}
+#caixa-mapa .mapa{margin-inline:calc(-1rem - 2px);border-inline:0;border-radius:0}
+#caminhos-de-novo{margin-bottom:1.2rem}
+.lado{margin-bottom:.8rem}
+.lado .secundario{flex:1}
+.fontes{margin-top:1.2rem}
+.achado.fora{border-style:dashed;border-color:var(--azul);color:var(--azul);font-weight:600}
+#ver-caminhos{margin-bottom:1.1rem}
 
 /* ---------- ajustes ---------- */
 .convite{display:block;margin-bottom:1.1rem;border:2px solid var(--linha);border-radius:var(--canto);overflow:hidden;text-decoration:none}
@@ -332,6 +368,7 @@ progress{display:block;width:100%;height:1.2rem;margin-bottom:.75rem;accent-colo
     & .folha.puxando{transition:none}
     @starting-style{& .folha[open]{translate:0 100%}& .folha[open]::backdrop{background:rgb(7 11 22/0)}}
 
+    & .sol-no-mapa{transition:transform .5s var(--saida)}
     & .surge{animation:surge .38s var(--saida) backwards}
     & .treme{animation:treme .4s}
     & .pulsa{animation:pulsa .6s}
@@ -356,7 +393,7 @@ progress{display:block;width:100%;height:1.2rem;margin-bottom:.75rem;accent-colo
     & [data-estado=carregando] #resposta{animation:pisca .8s ease-in-out infinite alternate}
 
     /* Seções do resultado entram conforme a pessoa rola, onde o navegador permite. */
-    @supports(animation-timeline:view()){& #blocos>section>:not(.faixa,#mapa){animation:sobe linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}
+    @supports(animation-timeline:view()){& #blocos>section>:not(.faixa,.mapa){animation:sobe linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}
   }
 }
 @keyframes surge{from{opacity:0;transform:translateY(1rem)}}
@@ -432,7 +469,7 @@ progress{display:block;width:100%;height:1.2rem;margin-bottom:.75rem;accent-colo
 @media(min-width:42rem){:root[data-tamanho=enorme]:not([data-celular]) .abertura .cena{height:auto}}
 @media(min-width:42rem) and (min-height:34rem){:where(:root:not([data-celular])) .previa{top:3.7rem}}
 /* desenhos de tamanho fixo, em celular com "Site para computador" */
-[data-celular] :is(.amostra .desenho svg,.maplibregl-ctrl){zoom:var(--tela)}
+[data-celular] :is(.amostra .desenho svg,.maplibregl-ctrl,.cores svg){zoom:var(--tela)}
 /* celular deitado: sem cena, o campo aparece logo */
 @media(max-height:30rem){.abertura{min-height:0;padding-bottom:1.6rem}.abertura .cena,.chamada{display:none}.abertura .miolo{padding-top:0}.abertura .miolo>*{max-width:none}}
 @media(hover:hover){.principal:hover,.secundario:hover,.menu a:hover b,.ir:hover b,.voltar:hover{text-decoration:underline}.achado:hover,.pontos button:hover,.prontos button:hover{border-color:var(--azul)}.pontos button:hover{background:var(--escolha)}}

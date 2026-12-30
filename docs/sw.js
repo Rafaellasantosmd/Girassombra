@@ -1,10 +1,10 @@
 // Guarda o site no aparelho para abrir na hora e sem internet.
 // VERSAO sai do conteúdo dos arquivos: rode "npm run versao" depois de mexer em docs/. O teste confere.
-const VERSAO = "01e5817a84";
+const VERSAO = "ccf764c91d";
 const SITE = `girassombra-site-${VERSAO}`, DADOS = "girassombra-dados", LETRAS = "girassombra-letras";
 const ARQUIVOS = [
-  "./", "estilo.css", "ajustes.js", "app.js", "base.js", "calculo.js", "cena.js", "clima.js", "cores.js", "dados.js", "horarios.js", "icones.js", "instalar.js",
-  "link.js", "mapa.js", "preferencias.js", "seletor.js", "telas.js", "temas.js", "viagem.js", "viagens.js", "manifest.webmanifest",
+  "./", "estilo.css", "ajustes.js", "app.js", "base.js", "calculo.js", "caminhos.js", "cena.js", "ceu.js", "clima.js", "cores.js", "dados.js", "horarios.js", "icones.js", "instalar.js",
+  "link.js", "mapa.js", "preferencias.js", "rotas.js", "seletor.js", "telas.js", "temas.js", "viagem.js", "viagens.js", "manifest.webmanifest",
   "mascote/cabeca.svg", "mascote/direita.svg", "mascote/dormindo.svg", "mascote/duvida.svg", "mascote/esquerda.svg", "mascote/ola.svg", "mascote/tanto-faz.svg", "mascote/icone-192.png",
 ];
 const raiz = new URL("./", self.location.href);

@@ -82,11 +82,11 @@
         </div>
 
         <div id="bloco-reta" hidden>
-          <p class="dica">Serve para qualquer ônibus. É uma estimativa pela direção geral, sem o caminho exato.</p>
+          <p class="dica">Mostra os ônibus, as trocas e o lado em cada um. Precisa de internet.</p>
           <div class="campo">
             <div id="procurar-origem">
               <label for="busca-origem">De onde você sai</label>
-              <input id="busca-origem" type="search" autocomplete="off" enterkeyhint="search" placeholder="Bairro ou nome do ponto" aria-describedby="erro-origem">
+              <input id="busca-origem" type="search" autocomplete="off" enterkeyhint="search" placeholder="Rua e número, lugar ou bairro" aria-describedby="erro-origem">
               <button class="secundario" type="button" id="onde-estou"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Usar onde estou agora</button>
               <p id="contagem-origem" class="contagem" role="status"></p>
               <ul id="lista-origem" class="achados"></ul>
@@ -98,7 +98,7 @@
           <div class="campo">
             <div id="procurar-destino">
               <label for="busca-destino">Para onde você vai</label>
-              <input id="busca-destino" type="search" autocomplete="off" enterkeyhint="search" placeholder="Bairro ou nome do ponto" aria-describedby="erro-destino">
+              <input id="busca-destino" type="search" autocomplete="off" enterkeyhint="search" placeholder="Rua e número, lugar ou bairro" aria-describedby="erro-destino">
               <p id="contagem-destino" class="contagem" role="status"></p>
               <ul id="lista-destino" class="achados"></ul>
             </div>
@@ -120,9 +120,34 @@
           </div>
         </fieldset>
 
-        <div class="base-fixa"><button class="principal" type="submit">Ver o melhor lado</button></div>
+        <div class="base-fixa"><button class="principal" id="enviar" type="submit">Ver o melhor lado</button></div>
       </form>
     </div>
+  </section>
+
+  <section id="tela-caminhos" aria-labelledby="titulo-caminhos" hidden>
+    <div class="topo cabeca"><div class="miolo"><a class="voltar" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>Mudar a viagem</a><h1 id="titulo-caminhos" tabindex="-1">Caminhos</h1><p id="caminhos-resumo"></p></div></div>
+    <div class="painel"><div class="miolo">
+      <div class="botoes lado"><button type="button" class="secundario" id="caminhos-antes" aria-label="Sair 30 minutos antes">30 min antes</button><button type="button" class="secundario" id="caminhos-depois" aria-label="Sair 30 minutos depois">30 min depois</button></div>
+      <p id="caminhos-estado" class="dica" role="status"></p>
+      <div id="caminhos-carregando" class="esqueleto" hidden></div>
+      <button type="button" class="principal" id="caminhos-de-novo" hidden>Tentar de novo</button>
+      <ol id="lista-caminhos"></ol>
+      <div id="caminhos-saidas" hidden>
+        <p id="caminhos-saidas-dica"></p>
+        <div class="botoes"><button type="button" class="secundario" id="caminhos-linha">Procurar pela linha</button><button type="button" class="secundario" id="caminhos-estimar">Estimar pela direção geral</button></div>
+      </div>
+      <p class="dica fontes">Horários previstos, sem contar atraso. Caminhos e endereços: <a href="https://transitous.org/sources/">Transitous</a> e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+      <div id="guarda-mapa">
+        <div id="caixa-mapa" hidden>
+          <ul id="cores-caminho" class="cores" aria-hidden="true"></ul>
+          <div id="mapa-caminho" class="mapa"></div>
+          <p class="fontes-mapa">Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://openmaptiles.org">OpenMapTiles</a> e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+          <p id="erro-mapa-caminho" class="dica" role="status"></p>
+          <p id="sol-caminho" class="sol-texto"></p>
+        </div>
+      </div>
+    </div></div>
   </section>
 
   <section id="tela-resultado" aria-labelledby="resposta" hidden>
@@ -150,7 +175,8 @@
           <button type="button" id="guardar-viagem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg><span id="guardar-texto">Guardar</span></button>
           <button type="button" id="ver-volta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12a4.5 4.5 0 0 1 0 9H7M8 4 4 8l4 4"/></svg>Ver a volta</button>
         </div>
-        <p id="nota-local" class="dica" hidden>Para guardar ou compartilhar, escolha um bairro ou ponto no lugar da sua localização.</p>
+        <button type="button" id="ver-caminhos" class="principal" hidden>Ver os ônibus desse caminho</button>
+        <p id="nota-local" class="dica" hidden>Para guardar ou compartilhar esta estimativa, escolha bairros ou pontos de ônibus na busca.</p>
         <div class="resumo">
           <p id="resumo-titulo"></p>
           <p class="de-ate"><span><span class="so-leitor">De </span><span id="resumo-de"></span></span><span><span class="so-leitor">até </span><span id="resumo-ate"></span></span></p>
@@ -178,8 +204,10 @@
           <h2 id="titulo-mapa">No mapa</h2>
           <p id="legenda-mapa"></p>
           <ul id="cores" class="cores" aria-hidden="true"></ul>
-          <div id="mapa"></div>
+          <div id="mapa" class="mapa"></div>
+          <p class="fontes-mapa">Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://openmaptiles.org">OpenMapTiles</a> e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
           <p id="erro-mapa" class="dica" role="status"></p>
+          <p id="sol-mapa" class="sol-texto"></p>
         </section>
       </div>
     </div>
@@ -261,10 +289,13 @@
       <p>Compara a direção do ônibus em cada pedaço do trajeto com a posição do sol na hora em que ele passa ali. Soma o tempo de sol de cada lado e indica o que tem menos.</p>
       <p>Supõe céu aberto e ônibus no horário. Não conta prédios, morros nem túneis. Ainda falta conferir em viagens de verdade.</p>
       <h2>Privacidade</h2>
-      <p>Suas viagens e ajustes ficam só neste aparelho. Sua localização só é usada quando você toca no botão, e não é guardada nem enviada. Quem recebe um link seu vê os pontos daquela viagem.</p>
+      <p>Suas viagens e ajustes ficam só neste aparelho. Quem recebe um link seu vê os lugares daquela viagem.</p>
+      <p>Em “De onde para onde”, o endereço que você procura e os dois lugares da viagem são enviados para a Transitous, que acha os caminhos. Se você tocar em “Usar onde estou agora”, a sua localização vai junto. O Girassombra não guarda nada disso. Pela linha, nada é enviado.</p>
       <h2>Fontes</h2>
       <p>Previsão de nuvens: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0). Mapa: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles e OpenStreetMap.</p>
-      <p><a href="https://github.com/Rafaellasantosmd/Girassombra">Código do site</a></p>
+      <p>Caminhos e endereços: <a href="https://transitous.org/sources/">Transitous</a>, serviço voluntário, e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+      <h2>Contato</h2>
+      <p>Achou um erro ou precisa falar com o projeto? <a href="https://github.com/Rafaellasantosmd/Girassombra/issues">Abra um aviso no GitHub</a>. O <a href="https://github.com/Rafaellasantosmd/Girassombra">código do site</a> também está lá.</p>
     </div></div>
   </section>
 </main>

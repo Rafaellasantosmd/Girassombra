@@ -1,6 +1,6 @@
 // Transforma uma viagem guardada, vinda do formulário ou de um link, em pontos para o cálculo.
 import { distancia } from "./calculo.js";
-import { lerLinhas, lerLocais, lerSentidos, desembarques, paradasDaViagem, pontosDaLinha, pontosEmReta, viagemDeVolta } from "./dados.js";
+import { lerLinhas, lerLocais, lerSentidos, desembarques, trechoPerto, paradasDaViagem, pontosDaLinha, pontosEmReta, viagemDeVolta } from "./dados.js";
 import { selo } from "./link.js";
 import { dataBR } from "./base.js";
 
@@ -29,15 +29,22 @@ function volta(linha, sentidos, i, de, ate) {
   return v && { viagem: { modo: "linha", linha: linha.id, sentido: v.sentido, embarque: String(v.de), desembarque: String(v.ate) }, nomes: [v.de, v.ate].map((p) => sentidos[v.sentido].paradas[p].nome) };
 }
 
-const chaveLocal = (l) => (l.aqui ? null : [l.nome, l.bairro]);
+const chaveLocal = (l) => (l.aqui || l.achado ? null : [l.nome, l.bairro]);
 export function montarReta(de, para) {
   const viagem = { modo: "reta", origem: chaveLocal(de), destino: chaveLocal(para) };
   return {
     reta: true, nomes: [de.nome, para.nome], titulo: "De onde para onde", texto: `De ${de.nome} até ${para.nome}`,
     ressalva: distancia(de, para) < 4000 ? "Em viagem curta, as curvas pesam mais e esta estimativa erra mais. Se souber a linha, procure por ela." : "",
-    viagem, pontos: pontosEmReta(de, para), paradas: [],
+    viagem, lugares: [de, para], pontos: pontosEmReta(de, para), paradas: [],
     volta: viagem.origem && viagem.destino ? { viagem: { modo: "reta", origem: viagem.destino, destino: viagem.origem }, nomes: [para.nome, de.nome] } : null,
   };
+}
+/** Um ônibus vindo da busca de caminhos, achado nos dados do site. mudou: a linha tem trajeto novo e não passa mais ali. */
+export async function acharTrecho({ rota, numero, de, ate }) {
+  const lista = (await linhas()).linhas, linha = lista.find((l) => l.id === rota) ?? lista.find((l) => l.fonte === "mapa" && l.outro === numero);
+  if (!linha) return null;
+  const sentidos = await sentidosDa(linha.id), novo = linha.fonte === "mapa", t = trechoPerto(sentidos, de, ate, novo ? 200 : 60);
+  return { linha, m: t && montarLinha(linha, sentidos, t.sentido, t.de, t.ate), mudou: novo && !t };
 }
 /** Menos que isto não dá direção confiável. */
 export const pertoDemais = (de, para) => distancia(de, para) < 1000;

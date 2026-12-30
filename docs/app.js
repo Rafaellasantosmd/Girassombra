@@ -1,7 +1,10 @@
 // Busca e resultado. As outras telas ficam em viagens.js, ajustes.js e instalar.js.
-import { calcularViagem } from "./calculo.js";
+import { calcularViagem, distancia, posicaoDoSol } from "./calculo.js";
 import { desembarques, paradaMaisPerto } from "./dados.js";
-import { abrirMapa, fecharMapa, TRACOS } from "./mapa.js";
+import { abrirMapa, atualizarMapa, fecharMapa, legenda } from "./mapa.js";
+import { descreverSol } from "./ceu.js";
+import { buscarEndereco } from "./rotas.js";
+import { abrirCaminhos, ehCaminho, prepararCaminhos } from "./caminhos.js";
 import { ladosDoDia, mudaQuando, naOutraEpoca, noRio } from "./horarios.js";
 import { escreverLink, lerLink } from "./link.js";
 import { linhas, locais, sentidosDa, montarLinha, montarReta, pertoDemais, carregarViagem } from "./viagem.js";
@@ -24,8 +27,8 @@ function mostrarErro(campo, caixa, t) {
 
 /* ---------- campo de busca com lista de opções ---------- */
 // Usado na linha, na origem e no destino. Depois da escolha, o campo dá lugar a um cartão com "Trocar".
-// nota() dá 0 para a melhor resposta e null para o que não serve.
-function criarBusca(id, { nota, desenhar, aoEscolher, vazio, limite = 6 }) {
+// nota() dá 0 para a melhor resposta e null para o que não serve. fora() procura na internet, só quando a pessoa pede.
+function criarBusca(id, { nota, desenhar, aoEscolher, vazio, fora, limite = 6 }) {
   let itens = null;
   const campo = $(`busca-${id}`), contagem = $(`contagem-${id}`), lista = $(`lista-${id}`);
   const b = {
@@ -54,11 +57,29 @@ function criarBusca(id, { nota, desenhar, aoEscolher, vazio, limite = 6 }) {
       contagem.replaceChildren(...(!todos.length ? vazio(campo.value.trim())
         : [todos.length > limite ? `Mostrando ${limite} de ${todos.length}. Escreva mais para achar o seu.` : todos.length === 1 ? "1 resultado" : `${todos.length} resultados`]));
     }
-    lista.replaceChildren(...achados.map((x) => criar("li", {}, botao({ class: "achado" }, () => {
-      vibrar();
-      b.marcar(x);
-      $(`escolhido-${id}`).querySelector(".trocar").focus({ preventScroll: true });
-    }, ...desenhar(x)))));
+    lista.replaceChildren(...achados.map(opcao));
+    if (fora && termo.length > 2) lista.append(criar("li", {}, botao({ class: "achado fora" }, procurarFora, criar("span", {}, `Procurar o endereço “${campo.value.trim()}”`))));
+  }
+  const opcao = (x) => criar("li", {}, botao({ class: "achado" }, () => {
+    vibrar();
+    b.marcar(x);
+    $(`escolhido-${id}`).querySelector(".trocar").focus({ preventScroll: true });
+  }, ...desenhar(x)));
+  async function procurarFora() {
+    const texto = campo.value;
+    vibrar();
+    contagem.textContent = "Procurando o endereço…";
+    lista.replaceChildren();
+    campo.focus({ preventScroll: true }); // o botão tocado sumiu
+    try {
+      const achados = await fora(texto);
+      if (campo.value !== texto || b.escolhido) return;
+      contagem.textContent = achados.length ? `${achados.length} ${achados.length === 1 ? "lugar" : "lugares"} no Rio` : "Nenhum endereço no Rio com esse nome. Tente a rua com o número, ou o bairro.";
+      lista.replaceChildren(...achados.map(opcao));
+    } catch (e) {
+      console.error(e);
+      if (campo.value === texto && !b.escolhido) { contagem.textContent = ""; b.erro("A busca de endereço não respondeu. Tente de novo ou use o bairro ou um ponto de ônibus."); }
+    }
   }
   campo.addEventListener("input", () => { b.erro(""); listar(); });
   // Enter no teclado do celular escolhe o primeiro da lista.
@@ -85,10 +106,9 @@ const notaLocal = (l, termo) => {
   if (!n.includes(termo)) return null;
   return (n === termo ? 0 : n.startsWith(termo) ? 1 : n.includes(` ${termo}`) ? 2 : 3) + (l.bairro ? 0.5 : 0);
 };
-const desenharLocal = (l) => [criar("span", {}, l.nome, criar("small", {}, l.bairro ? `Ponto de ônibus, ${l.bairro}` : l.aqui ? "Pela localização do aparelho" : "Bairro"))];
-const semLocal = () => ["Nenhum lugar encontrado. Tente o nome do bairro."];
-const buscaOrigem = criarBusca("origem", { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal });
-const buscaDestino = criarBusca("destino", { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal });
+const desenharLocal = (l) => [criar("span", {}, l.nome, criar("small", {}, l.achado ? l.bairro || "Rio de Janeiro" : l.bairro ? `Ponto de ônibus, ${l.bairro}` : l.aqui ? "Pela localização do aparelho" : "Bairro"))];
+const semLocal = (t) => [t.length > 2 ? "Não é bairro nem ponto de ônibus." : "Continue escrevendo."];
+const [buscaOrigem, buscaDestino] = ["origem", "destino"].map((id) => criarBusca(id, { nota: notaLocal, desenhar: desenharLocal, vazio: semLocal, fora: buscarEndereco, limite: 4 }));
 
 function localizar(certo, errado) {
   if (!navigator.geolocation) { errado("Este navegador não informa a localização."); return; }
@@ -176,6 +196,7 @@ async function trocarModo() {
   const reta = modo() === "reta";
   $("bloco-reta").hidden = !reta;
   $("bloco-linha").hidden = reta;
+  $("enviar").textContent = reta ? "Ver os caminhos" : "Ver o melhor lado";
   animar($(reta ? "bloco-reta" : "bloco-linha"), "surge");
   if (!reta) return;
   try { const l = await locais(); buscaOrigem.carregar(l); buscaDestino.carregar(l); } catch (e) {
@@ -222,9 +243,9 @@ function lerFormulario() {
   for (const [b, t] of [[buscaOrigem, "Escolha de onde você sai."], [buscaDestino, "Escolha para onde você vai."]]) {
     if (!b.escolhido) { b.erro(t); b.campo.focus(); return null; }
   }
-  if (pertoDemais(buscaOrigem.escolhido, buscaDestino.escolhido)) {
+  if (distancia(buscaOrigem.escolhido, buscaDestino.escolhido) < 400) {
     buscaDestino.marcar(null);
-    buscaDestino.erro("Os dois lugares são perto demais para estimar. Escolha um destino a mais de 1 km.");
+    buscaDestino.erro("Os dois lugares ficam a menos de 400 m. Dá para ir andando.");
     buscaDestino.campo.focus();
     return null;
   }
@@ -241,7 +262,13 @@ function enviar(ev) {
     const antes = memoria.ler(CHAVE_RECENTES);
     memoria.gravar(CHAVE_RECENTES, [m.viagem.linha, ...(Array.isArray(antes) ? antes : []).filter((x) => x !== m.viagem.linha)].slice(0, 4));
   }
-  abrirResultado(m, outro ? $("hora").value.slice(0, 16) : agoraNoRio());
+  const quando = outro ? $("hora").value.slice(0, 16) : agoraNoRio();
+  if (m.reta) abrirCaminhos(...m.lugares, quando); else abrirResultado(m, quando);
+}
+/** Resposta só pela direção geral, para quando os caminhos não carregam ou o ônibus não aparece neles. */
+function estimar(de, para, quando, voltar) {
+  if (pertoDemais(de, para)) { avisar("Os dois lugares ficam a menos de 1 km, perto demais para estimar."); return; }
+  abrirResultado(montarReta(de, para), quando, voltar);
 }
 
 /* ---------- resultado ---------- */
@@ -287,10 +314,10 @@ function desenharOnibus(lado) {
 /** Resultado na tela: {m, local, endereco}. m vem de viagem.js e local é "2026-12-30T08:00" no Rio. */
 let atual = null;
 let pedido = 0, mostrada = null;
-const enderecoDe = (m, local) => (m.viagem.modo === "reta" && !(m.viagem.origem && m.viagem.destino) ? "#resultado" : escreverLink(m.viagem, local, m.nomes));
+const enderecoDe = (m, local) => (m.viagem.modo === "rota" || (m.viagem.modo === "reta" && !(m.viagem.origem && m.viagem.destino)) ? "#resultado" : escreverLink(m.viagem, local, m.nomes));
 const compartilhavel = () => atual.endereco !== "#resultado";
-function abrirResultado(m, local) {
-  atual = { m, local, endereco: enderecoDe(m, local) };
+function abrirResultado(m, local, voltar = "#") {
+  atual = { m, local, endereco: enderecoDe(m, local), voltar };
   ir(atual.endereco);
 }
 function mudarHora(local) {
@@ -323,9 +350,13 @@ async function entrarNoResultado(endereco) {
 
 function mostrarResultado(soHora) {
   pedido++;
+  const volta = $("tela-resultado").querySelector(".voltar"), deCaminhos = (atual.voltar ?? "#") !== "#";
+  volta.href = atual.voltar ?? "#";
+  volta.lastChild.textContent = deCaminhos ? "Voltar aos caminhos" : "Mudar a viagem";
   const { m, local } = atual, r = calcularViagem(m.pontos, noRio(local)), [dia, hora] = local.split("T");
   estado("pronto", ...TEXTOS[r.lado]);
   $("etiqueta-reta").hidden = !m.reta;
+  $("ver-caminhos").hidden = !m.reta || deCaminhos;
   $("onibus").innerHTML = desenharOnibus(r.lado);
   // A entrada é da resposta nova. Mudar a hora só se mexe se o lado mudar, e voltar para a mesma resposta não repete nada.
   const nova = mostrada?.m !== m || mostrada.lado !== r.lado;
@@ -352,7 +383,8 @@ function mostrarResultado(soHora) {
   mostrarSol(r, nova);
   mostrarNuvens(r.lado, local);
   if (soHora) $("anuncio").textContent = `Saindo às ${hora}: ${TEXTOS[r.lado][0]}.`;
-  esperarMapa(r);
+  if (!(soHora && atualizarMapa(cenaDoMapa(r)))) esperarMapa(r);
+  mostrarLegenda(r);
 }
 
 function mostrarGuardar() {
@@ -361,7 +393,7 @@ function mostrarGuardar() {
   $("guardar-viagem").hidden = !compartilhavel();
   $("guardar-viagem").setAttribute("aria-pressed", Boolean(guardada));
   $("guardar-texto").textContent = guardada ? "Guardada" : "Guardar";
-  $("nota-local").hidden = compartilhavel();
+  $("nota-local").hidden = compartilhavel() || !atual.m.reta;
 }
 
 function mostrarHorarios(lado, soHora) {
@@ -430,23 +462,32 @@ function soltarMapa() {
 function esperarMapa(r) {
   soltarMapa();
   if ($("bloco-mapa").hasAttribute("data-oculto")) return; // a pessoa escolheu não ver o mapa
-  const { m } = atual;
-  $("legenda-mapa").textContent = m.reta ? "A linha reta mostra só a direção geral. O ônibus faz outro caminho." : "Caminho do ônibus entre os seus pontos.";
-  $("cores").replaceChildren(...Object.entries(TRACOS).filter(([l]) => r.segmentos.includes(l)).map(([, t]) => {
-    const li = criar("li"), traco = t.tracejado ? ` stroke-dasharray="${t.tracejado.map((n) => n * 5)}"` : "";
-    li.innerHTML = `<svg width="36" height="8"><rect width="36" height="8" fill="#fff"/><path d="M0 4h36" stroke="${t.cor}" stroke-width="5"${traco}/></svg>`;
-    li.append(t.nome);
-    return li;
-  }));
   $("erro-mapa").textContent = "O mapa abre quando você chega aqui.";
-  olheiro = new IntersectionObserver((vistos) => { if (vistos.some((x) => x.isIntersecting)) { olheiro.disconnect(); mostrarMapa(m, r); } }, { rootMargin: "250px" });
+  olheiro = new IntersectionObserver((vistos) => { if (vistos.some((x) => x.isIntersecting)) { olheiro.disconnect(); mostrarMapa(); } }, { rootMargin: "250px" });
   olheiro.observe($("bloco-mapa"));
 }
-async function mostrarMapa(m, r) {
+/** Sem o caminho real, o mapa mostra só os dois lugares. Uma linha reta pareceria o trajeto. */
+function cenaDoMapa(r) {
+  const { m, local } = atual, [a, b] = [m.pontos[0], m.pontos.at(-1)];
+  return {
+    pedacos: m.reta ? [] : [{ pontos: m.pontos, lados: r.segmentos }], sol: posicaoDoSol(noRio(local), a.lat, a.lon),
+    pinos: [{ texto: m.reta ? "Saída" : "Suba", lugar: a }, { texto: m.reta ? "Chegada" : "Desça", lugar: b, ancora: "top" }],
+  };
+}
+function mostrarLegenda(r) {
+  const { m, local } = atual;
+  $("legenda-mapa").textContent = m.reta ? "Sem o caminho do ônibus, esta resposta é uma estimativa pela direção geral." : "Caminho do ônibus entre os seus pontos.";
+  $("cores").replaceChildren(...(m.reta ? [] : legenda(r.segmentos)));
+  $("sol-mapa").textContent = descreverSol(cenaDoMapa(r).sol, local.split("T")[1]);
+}
+async function mostrarMapa() {
   const meu = ++pedidoDeMapa;
   $("erro-mapa").textContent = "Carregando o mapa…";
   try {
-    await abrirMapa($("mapa"), m.pontos, r.segmentos, () => meu === pedidoDeMapa);
+    // A hora pode mudar enquanto o mapa carrega.
+    const cena = () => cenaDoMapa(calcularViagem(atual.m.pontos, noRio(atual.local)));
+    await abrirMapa($("mapa"), cena(), () => meu === pedidoDeMapa);
+    if (meu === pedidoDeMapa) atualizarMapa(cena());
     if (meu === pedidoDeMapa) $("erro-mapa").textContent = "";
   } catch (e) {
     if (meu !== pedidoDeMapa) return;
@@ -490,10 +531,11 @@ $("inverter").addEventListener("click", () => { const [a, b] = [buscaOrigem.esco
 $("viagem").addEventListener("submit", enviar);
 $("compartilhar").addEventListener("click", compartilhar);
 $("ver-volta").addEventListener("click", verVolta);
+$("ver-caminhos").addEventListener("click", () => abrirCaminhos(...atual.m.lugares, atual.local));
 $("guardar-viagem").addEventListener("click", () => { const g = igual(atual.m.viagem); if (g) { ir("#viagens"); } else novaFicha(atual.m); });
 aoMudarViagens(mostrarGuardar);
 aoEntrar("resultado", entrarNoResultado);
-for (const rota of ["buscar", "viagens", "ajustes"]) aoEntrar(rota, soltarMapa);
+for (const rota of ["buscar", "caminhos", "viagens", "ajustes"]) aoEntrar(rota, soltarMapa);
 aoEntrar("buscar", mostrarRecentes);
 
 const lembrada = memoria.ler(CHAVE);
@@ -503,7 +545,8 @@ trocarQuando();
 trocarModo();
 prepararViagens();
 prepararAjustes();
-comecar((h) => lerLink(h) !== null || (h === "#resultado" && atual !== null));
+prepararCaminhos({ abrirResultado, estimar, usarLinha() { $("modo-linha").checked = true; trocarModo(); ir("#"); } });
+comecar((h) => (ehCaminho(h) ? "caminhos" : lerLink(h) !== null || (h === "#resultado" && atual !== null) ? "resultado" : null));
 prepararInstalar();
 try {
   dados = await linhas();
