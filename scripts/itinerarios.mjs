@@ -15,10 +15,11 @@ const VELOCIDADE = 5.6; // m/s, quando o ponto não aparece em nenhuma viagem do
 
 /** Número que mudou no mapa e que o GTFS ainda publica com outro nome, ou que o passageiro conhece por outro número.
  * antigo: route_id do GTFS que esta linha substitui. */
+// rotas: códigos que a mesma linha tem em outros arquivos da Prefeitura, como o que a Transitous usa.
 const TROCAS = {
-  212: { outro: "222" }, 454: { outro: "463" }, 459: { outro: "439" },
-  453: { outro: "433", antigo: "O0433AAA0A" }, 391: { outro: "SV391", antigo: "O0391AAV0A" },
-  SN552: { outro: "LECD149", antigo: "O0552AAN0A" }, LECD152: { numero: "498", antigo: "O0498AAA0A" },
+  212: { outro: "222", rotas: ["O0222AAA0A"] }, 454: { outro: "463", rotas: ["O0463AAA0A"] }, 459: { outro: "439", rotas: ["O0439AAA0A"] },
+  453: { outro: "433", antigo: "O0433AAA0A" }, 391: { outro: "SV391", antigo: "O0391AAV0A", rotas: ["O0391AAA0A"] },
+  SN552: { outro: "LECD149", antigo: "O0552AAN0A" }, LECD152: { numero: "498", antigo: "O0498AAA0A", rotas: ["O0498AAV0A"] },
   LECD156: { antigo: "O0856AAA0A" }, LECD157: { antigo: "O0826AAA0A" },
 };
 /** Nomes das circulares novas: o mapa só diz "Circular". */
@@ -303,7 +304,7 @@ for (const [servico, sentidos] of mapa) {
   const lecd = servico.startsWith("LECD");
   const numero = troca.numero ?? (lecd && desc ? desc : servico);
   const outro = troca.outro ?? (lecd && numero !== servico ? servico : "");
-  gravar.push({ servico, id: `MAPA${servico}`, numero, outro, antigo: troca.antigo, sentidos });
+  gravar.push({ servico, id: `MAPA${servico}`, numero, outro, antigo: troca.antigo, rotas: troca.rotas, sentidos });
   novas.push(servico);
 }
 fs.mkdirSync(saida, { recursive: true });
@@ -314,7 +315,7 @@ for (const g of gravar) {
   if (!sentidos.length) { console.warn(`${g.servico}: sem pontos no trajeto, ficou de fora`); continue; }
   const d = g.sentidos.map((t) => t.destino);
   const nome = NOMES[g.servico] ?? (d.length === 2 && !d.includes("Circular") ? `${d[1]} - ${d[0]}` : g.nomeAntigo ?? `Circular ${g.numero}`);
-  fs.writeFileSync(path.join(saida, `${g.id}.json`), JSON.stringify({ id: g.id, numero: g.numero, nome, outro: g.outro, data: dataMapa, fonte: "mapa", ...(g.antigo && { substitui: [g.antigo] }), sentidos }));
+  fs.writeFileSync(path.join(saida, `${g.id}.json`), JSON.stringify({ id: g.id, numero: g.numero, nome, outro: g.outro, data: dataMapa, fonte: "mapa", ...(g.antigo && { substitui: [g.antigo] }), ...(g.rotas && { rotas: g.rotas }), sentidos }));
 }
 console.log(`Mapa de ${dataMapa}, GTFS de ${dataGtfs}. ${gravar.length} arquivos.`);
 console.log(`Faltavam no GTFS (${novas.length}):`, novas.join(", "));

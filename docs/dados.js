@@ -5,7 +5,7 @@ import { distancia } from "./calculo.js";
 /**
  * @typedef {import("./calculo.js").Lugar} Lugar
  * @typedef {import("./calculo.js").Ponto} Ponto
- * @typedef {{id:string, numero:string, nome:string, outro:string, estimada:string, fonte:string}} Linha  estimada é a data, se o trajeto não veio do GTFS; fonte é "mapa" ou vazio (GPS)
+ * @typedef {{id:string, numero:string, nome:string, outro:string, estimada:string, fonte:string, rotas:string[]}} Linha  estimada é a data, se o trajeto não veio do GTFS; fonte é "mapa" ou vazio (GPS)
  * @typedef {{nome:string, vertice:number, t:number}} Parada  vertice é a posição da parada no traçado
  * @typedef {{destino:string, circular:boolean, paradas:Parada[], tracado:Lugar[]}} Sentido
  * @typedef {Lugar & {nome:string, bairro:string}} Local
@@ -26,7 +26,7 @@ async function ler(arquivo) {
 /** @returns {Promise<{arquivo:string, validoAte:string, linhas:Linha[]}>} */
 export async function lerLinhas() {
   const d = await ler("linhas.json");
-  return { ...d, linhas: d.linhas.map((/** @type {string[]} */ [id, numero, nome, outro, estimada = "", fonte = ""]) => ({ id, numero, nome, outro, estimada, fonte })) };
+  return { ...d, linhas: d.linhas.map((/** @type {[string,string,string,string,string?,string?,string[]?]} */ [id, numero, nome, outro, estimada = "", fonte = "", rotas = []]) => ({ id, numero, nome, outro, estimada, fonte, rotas })) };
 }
 
 /** @returns {Promise<Local[]>} */
@@ -47,6 +47,13 @@ export function abrirSentido(s) {
   const paradas = s.paradas.map((/** @type {[string,number,number]} */ [nome, vertice, t]) => ({ nome, vertice, t }));
   return { destino: s.destino, circular: s.circular, paradas, tracado };
 }
+
+/**
+ * Acha a linha pelo código e pelo número que vêm da busca de caminhos, que podem ser os antigos.
+ * @param {Linha[]} linhas @param {string} rota @param {string} numero @returns {Linha|undefined}
+ */
+export const acharLinha = (linhas, rota, numero) => linhas.find((l) => l.id === rota) ?? linhas.find((l) => l.rotas.includes(rota))
+  ?? linhas.find((l) => l.fonte === "mapa" && numero !== "" && (l.numero === numero || l.outro === numero));
 
 /** @param {string} id @returns {Promise<Sentido[]>} */
 export async function lerSentidos(id) {

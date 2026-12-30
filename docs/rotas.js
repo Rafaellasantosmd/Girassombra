@@ -144,7 +144,7 @@ const VEICULOS = /** @type {Record<string,string>} */ ({ BUS: "Ônibus", COACH: 
 /** @param {any} l @returns {Conducao} */
 function lerConducao(l) {
   const saida = new Date(l.startTime), chegada = new Date(l.endTime);
-  const lugar = (/** @type {any} */ p) => ({ nome: limpar(p.name).replace(/^BRS [\d,I ]+:\s*/, "").replace(/\s*::\s*/g, ", "), lat: p.lat, lon: p.lon });
+  const lugar = (/** @type {any} */ p) => ({ nome: limpar(p.name).replace(/^Ponto Final:\s*/, "").replace(/^BRS [\d,I ]+:\s*/, "").replace(/\s*::\s*/g, ", "), lat: p.lat, lon: p.lon });
   const paradas = [{ ...lugar(l.from), t: 0 },
     ...(l.intermediateStops ?? []).map((/** @type {any} */ p) => ({ ...lugar(p), t: (Date.parse(p.arrival ?? p.departure) - saida.getTime()) / 1000 })),
     { ...lugar(l.to), t: (chegada.getTime() - saida.getTime()) / 1000 }];

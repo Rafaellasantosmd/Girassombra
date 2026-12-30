@@ -1,6 +1,6 @@
 // Transforma uma viagem guardada, vinda do formulário ou de um link, em pontos para o cálculo.
 import { distancia } from "./calculo.js";
-import { lerLinhas, lerLocais, lerSentidos, desembarques, trechoPerto, paradasDaViagem, pontosDaLinha, pontosEmReta, viagemDeVolta } from "./dados.js";
+import { acharLinha, lerLinhas, lerLocais, lerSentidos, desembarques, trechoPerto, paradasDaViagem, pontosDaLinha, pontosEmReta, viagemDeVolta } from "./dados.js";
 import { selo } from "./link.js";
 import { dataBR } from "./base.js";
 
@@ -41,10 +41,11 @@ export function montarReta(de, para) {
 }
 /** Um ônibus vindo da busca de caminhos, achado nos dados do site. mudou: a linha tem trajeto novo e não passa mais ali. */
 export async function acharTrecho({ rota, numero, de, ate }) {
-  const lista = (await linhas()).linhas, linha = lista.find((l) => l.id === rota) ?? lista.find((l) => l.fonte === "mapa" && l.outro === numero);
+  const linha = acharLinha((await linhas()).linhas, rota, numero);
   if (!linha) return null;
   const sentidos = await sentidosDa(linha.id), novo = linha.fonte === "mapa", t = trechoPerto(sentidos, de, ate, novo ? 200 : 60);
-  return { linha, m: t && montarLinha(linha, sentidos, t.sentido, t.de, t.ate), mudou: novo && !t };
+  // O destino do site já passou pela correção de letreiros trocados. O da busca, não.
+  return { linha, destino: t && (sentidos[t.sentido].circular ? "" : sentidos[t.sentido].destino), circular: !!t && sentidos[t.sentido].circular, m: t && montarLinha(linha, sentidos, t.sentido, t.de, t.ate), mudou: novo && !t };
 }
 /** Menos que isto não dá direção confiável. */
 export const pertoDemais = (de, para) => distancia(de, para) < 1000;

@@ -38,7 +38,7 @@ async function corrigir(c) {
   const t = await acharTrecho(c).catch(() => null);
   if (!t) return;
   c.numero = t.linha.numero;
-  if (t.m) { c.m = t.m; c.pontos = t.m.pontos; c.sol = calcularViagem(t.m.pontos, c.saida); } else if (t.mudou) { c.mudou = true; c.sol = null; }
+  if (t.m) { c.m = t.m; c.destino = t.destino; c.circular = t.circular; c.pontos = t.m.pontos; c.sol = calcularViagem(t.m.pontos, c.saida); } else if (t.mudou) { c.mudou = true; c.sol = null; }
 }
 async function procurar() {
   const este = atual, meu = ++pedido;
@@ -81,9 +81,11 @@ function mostrar(estado, motivo) {
 
 function cartao(c, i, destaque) {
   const conducoes = c.pernas.filter((p) => p.tipo === "conducao");
+  const dia = local(c.saida).slice(0, 10), outroDia = dia !== atual.local.slice(0, 10);
   const li = criar("li", { class: "caminho", "aria-labelledby": `caminho-${i}` },
     criar("h2", { id: `caminho-${i}` }, `${relogio.format(c.saida)} às ${relogio.format(c.chegada)}`, criar("span", {}, minutos(c.minutos))),
     criar("p", { class: "dica" }, `${c.trocas ? `${c.trocas} ${c.trocas === 1 ? "troca" : "trocas"}` : "Sem troca"}, ${c.andando} min a pé.`),
+    outroDia ? criar("p", {}, criar("b", {}, `Só sai ${diaFalado(dia)}.`)) : "",
     destaque ? criar("p", { class: "etiqueta" }, "Menos sol no total") : "",
     criar("ol", { class: "pernas" }, ...c.pernas.filter((p) => p.tipo === "conducao" || p.minutos > 0).map((p) => (p.tipo === "andar" ? criar("li", { class: "a-pe" }, `Ande ${p.minutos} min`) : perna(p, conducoes)))),
     botao({ class: "secundario", id: `ver-mapa-${i}`, "aria-expanded": "false" }, () => { vibrar(); if (noMapa === i && $("caixa-mapa").parentElement) { soltarMapa(); } else { porNoMapa(i); } }, "Ver no mapa"));
@@ -95,7 +97,7 @@ function perna(p) {
     criar("span", { class: "placa" }, p.numero),
     criar("span", {}, criar("b", { "data-lado": p.sol?.lado ?? "" }, texto),
       p.mudou ? criar("span", {}, "Esta linha mudou de trajeto e pode não passar mais aqui.") : "",
-      criar("span", {}, `${p.veiculo}${p.destino ? ` para ${p.destino}` : ""}`),
+      criar("span", {}, `${p.veiculo}${p.circular ? " circular" : p.destino ? ` para ${p.destino}` : ""}`),
       criar("span", {}, `Suba às ${relogio.format(p.saida)} em ${p.de.nome}`),
       criar("span", {}, `Desça às ${relogio.format(p.chegada)} em ${p.ate.nome}`)));
   return criar("li", {}, b);

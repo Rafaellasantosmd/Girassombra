@@ -37,8 +37,12 @@ export function conferir(l) {
   });
   exigir(l.fonte === undefined || l.fonte === "mapa", "fonte só pode ser \"mapa\"");
   exigir(l.substitui === undefined || (l.fonte === "mapa" && Array.isArray(l.substitui)), "só linha do mapa pode substituir uma oficial");
+  exigir(l.rotas === undefined || (l.fonte === "mapa" && Array.isArray(l.rotas)), "só linha do mapa pode ter outros códigos");
   const linha = [l.id, l.numero.trim(), l.nome.trim(), l.outro ?? "", l.data];
   if (l.fonte) linha.push(l.fonte);
+  // Os códigos antigos vão para o site porque a busca de caminhos ainda responde com eles.
+  const antigos = [...(l.substitui ?? []), ...(l.rotas ?? [])].filter((r) => r !== l.id);
+  if (antigos.length) linha.push(antigos);
   return { linha, sentidos, substitui: l.substitui ?? [] };
 }
 

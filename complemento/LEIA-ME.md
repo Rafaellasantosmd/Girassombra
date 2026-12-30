@@ -23,6 +23,7 @@ Linhas em circulação que não estão no GTFS da Prefeitura, ou que mudaram de 
 - `paradas`: nome, posição no `tracado` (a partir de 0) e segundos desde a primeira parada, sempre crescentes. Inclua no `tracado` um vértice para cada parada.
 - `fonte`: opcional. `"mapa"` diz que o trajeto veio do mapa oficial de itinerários e que os pontos de parada são estimados. Sem o campo, o site diz que o trajeto veio do GPS.
 - `substitui`: opcional, só para linha do mapa. Lista de `route_id` do GTFS que esta linha substitui, enquanto a data dela for maior que a do GTFS.
+- `rotas`: opcional, só para linha do mapa. Outros `route_id` que a mesma linha tem em arquivos da Prefeitura. A busca de caminhos ainda responde com eles, e é assim que o site acha a linha atual.
 - Nomes repetidos devem ser diferenciados, como em "Praça X (ida)" e "Praça X (volta)".
 
 Os arquivos com `"fonte": "mapa"` são gerados por `scripts/itinerarios.mjs`, que roda na rotina semanal e troca todos eles. Não edite à mão. Se o mapa não responder, os anteriores ficam.

@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { abrirPolilinha, comTempo, encaixar, lerAchados, lerCaminhos, menosSol, soParecidos } from "../docs/rotas.js";
+import fs from "node:fs";
+import { acharLinha } from "../docs/dados.js";
 import { descreverSol, temSolNoCeu } from "../docs/ceu.js";
 import { escreverCaminho, lerCaminho, lerLink } from "../docs/link.js";
 
@@ -103,4 +105,12 @@ test("o texto do sol acompanha a direção e a altura", () => {
   assert.match(descreverSol({ altura: -5, direcao: 100 }, "05:00"), /ainda não nasceu/);
   assert.match(descreverSol({ altura: -5, direcao: 250 }, "19:00"), /já se pôs/);
   assert.equal(temSolNoCeu({ altura: -0.5, direcao: 90 }), true);
+});
+
+test("código ou número antigo da busca acha a linha atual", () => {
+  const { linhas } = JSON.parse(fs.readFileSync(new URL("../docs/dados/linhas.json", import.meta.url), "utf8"));
+  const lista = linhas.map(([id, numero, , outro, , fonte = "", rotas = []]) => ({ id, numero, outro, fonte, rotas }));
+  const casos = { "O0433AAA0A LECD150": "453", "O0439AAA0A LECD154": "459", "O0222AAA0A LECD155": "212", "O0463AAA0A LECD153": "454", "O0391AAA0A 391": "391", "O0498AAV0A LECD152": "498", "O0826AAA0A 826": "826", "O0856AAA0A LECD156": "856", "O0552AAN0A SN552": "SN552", "O0921AAA0A 921": "921" };
+  for (const [caso, numero] of Object.entries(casos)) assert.equal(acharLinha(lista, ...caso.split(" "))?.numero, numero, caso);
+  assert.equal(acharLinha(lista, "O9999AAA0A", ""), undefined);
 });
