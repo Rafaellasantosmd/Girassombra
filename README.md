@@ -81,4 +81,4 @@ O Girassombra é independente, sem vínculo com a Prefeitura nem com as empresas
 
 ## Licença
 
-Ainda não definida.
+Código sob a [licença MIT](LICENSE). Os dados das linhas, dos bairros e do mapa seguem as licenças das fontes, em Créditos.

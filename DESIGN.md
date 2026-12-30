@@ -34,7 +34,7 @@ Uma flor de óculos escuros, na sombra, de costas para o sol. O humor fica no ma
 
 ## Personalização
 - O padrão funciona sem tocar em nada. Personalizar nunca é etapa obrigatória.
-- A tela de montar (`montar.js`) abre sozinha só na primeira visita, com "Pular" sempre à vista. Link de viagem vai direto para a resposta. No celular o visualizador fica em cima; em tela larga, à esquerda. Etapa nova só se for uma escolha que se vê no visualizador.
+- A tela de montar (`montar.js`) só abre quando a pessoa pede, em Ajustes ou no convite embaixo do botão de busca. Quem chega pela primeira vez vê a busca. No celular o visualizador fica em cima; em tela larga, à esquerda. Etapa nova só se for uma escolha que se vê no visualizador.
 - Toda mudança vale na hora, deixa o site completo e pode ser desfeita.
 - A resposta do lado não pode ser escondida nem mudar de lugar.
 - Sem sequência de dias, item bloqueado, aviso para voltar ou texto que culpa.

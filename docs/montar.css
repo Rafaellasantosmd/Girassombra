@@ -1,9 +1,5 @@
 /* Tela de montar o site em etapas (montar.js) e escolha de mascote. */
 
-/* Enquanto montar.js não chega na primeira visita. Se ele não vier em 4 s, a busca aparece. */
-[data-novo] body>:not(script){animation:espera-montar 4s step-end}
-@keyframes espera-montar{from{visibility:hidden}}
-
 /* ---------- escolha de mascote ---------- */
 .mascotes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mascotes img{width:4.5rem;max-width:100%;height:auto;aspect-ratio:1}

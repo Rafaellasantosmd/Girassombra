@@ -4,7 +4,6 @@ import { PADRAO, aoMudar, mascoteAtual, prefs } from "./preferencias.js";
 import { desenharCenas, pecasDeCores, pecasDoCenario, pecasDoMascote, pecasDoOnibus, sincronizar } from "./ajustes.js";
 import { aoEntrar, ir } from "./telas.js";
 
-const CHAVE = "girassombra:montar"; // "pendente" até a pessoa terminar ou pular
 const CHAVE_CONVITE = "girassombra:convite", VISUAL = ["tema", "cenario", "mascote", "onibus", "faixa", "corFaixa", "letreiro", "letra", "cantos"];
 const ETAPAS = [
   { nome: "Mascote", titulo: "Quem vai com você?", pecas: pecasDoMascote },
@@ -13,7 +12,7 @@ const ETAPAS = [
   { nome: "Ônibus", titulo: "Monte o seu ônibus", pecas: pecasDoOnibus },
 ];
 
-let etapa = 0, primeiraVez = false, vindoDoSite = false;
+let etapa = 0, vindoDoSite = false;
 const paineis = [], partes = {};
 const inicio = () => location.pathname + location.search;
 
@@ -43,7 +42,7 @@ function montarVisualizador() {
 function montarTela() {
   partes.conta = criar("p", { class: "montar-conta" });
   partes.barra = criar("div", { class: "montar-barra", "aria-hidden": "true" }, ...ETAPAS.map(() => criar("i")));
-  partes.sair = botao({ class: "montar-sair" }, pular);
+  partes.sair = botao({ class: "montar-sair" }, fechar);
   partes.titulo = criar("h1", { id: "titulo-montar", tabindex: "-1" });
   partes.painel = criar("div", { class: "montar-painel" });
   partes.voltar = botao({ class: "secundario" }, () => history.back(), "Voltar");
@@ -73,7 +72,7 @@ function entrar(endereco) {
   [...partes.barra.children].forEach((x, i) => x.toggleAttribute("data-feita", i <= etapa));
   partes.titulo.textContent = titulo;
   partes.titulo.setAttribute("aria-description", partes.conta.textContent);
-  partes.sair.textContent = primeiraVez ? "Pular" : "Fechar";
+  partes.sair.textContent = "Fechar";
   partes.voltar.hidden = !passos();
   partes.proximo.textContent = ultima ? "Pronto" : "Próximo";
   desenharCenas();
@@ -93,7 +92,6 @@ function avancar() {
 /** Volta ao começo da tela no histórico e troca aquele endereço, para o voltar do celular não cair em uma etapa. */
 function sair(destino) {
   const trocar = (e) => { e?.stopImmediatePropagation(); history.replaceState(null, "", destino); ir(location.hash); };
-  memoria.gravar(CHAVE, "visto");
   if (!passos()) { trocar(); return; }
   addEventListener("popstate", trocar, { capture: true, once: true });
   history.go(-passos());
@@ -102,10 +100,9 @@ function terminar() {
   sair(inicio());
   avisar("Pronto, ficou com a sua cara. Para mudar, abra Ajustes.");
 }
-function pular() {
+function fechar() {
   vibrar(6);
-  if (primeiraVez) { sair(inicio()); /* o convite embaixo do botão já diz onde montar */ if ($("convite-montar").hidden) avisar("Tudo certo. Dá para montar depois, em Ajustes, “Deixe do seu jeito”."); return; }
-  if (vindoDoSite) { memoria.gravar(CHAVE, "visto"); history.go(-passos() - 1); return; }
+  if (vindoDoSite) { history.go(-passos() - 1); return; }
   sair(`${inicio()}#ajustes`);
 }
 
@@ -125,16 +122,10 @@ export function prepararMontar() {
   aoEntrar("montar", entrar);
   aoMudar(() => { if (!$("tela-montar").hidden) buscarPoses(); });
   addEventListener("load", () => setTimeout(buscarPoses, 1500));
-  document.querySelectorAll('a[href="#montar"]').forEach((a) => a.addEventListener("click", () => { primeiraVez = false; vindoDoSite = true; }));
+  document.querySelectorAll('a[href="#montar"]').forEach((a) => a.addEventListener("click", () => { vindoDoSite = true; }));
   // Convite na tela inicial: só para quem ainda está no visual original e não dispensou.
   const convidar = (v = prefs()) => { $("convite-montar").hidden = memoria.ler(CHAVE_CONVITE) === false || VISUAL.some((k) => v[k] !== PADRAO[k]); };
   $("convite-nao").addEventListener("click", () => { vibrar(6); memoria.gravar(CHAVE_CONVITE, false); $("convite-montar").hidden = true; avisar("Tudo bem. Se mudar de ideia, está em Ajustes, “Deixe do seu jeito”."); });
   aoMudar(convidar);
   convidar();
-
-  // Só na primeira visita, que o começo do index.html percebe. Se a página demorou e a pessoa já está escrevendo, não interrompe.
-  const raiz = document.documentElement, ocupada = document.activeElement?.matches("input,button") || $("busca-linha").value;
-  try { primeiraVez = localStorage.getItem(CHAVE) === "pendente"; } catch { /* sem memória, a tela fica só em Ajustes */ }
-  if (raiz.hasAttribute("data-novo") && !ocupada) history.replaceState(null, "", "#montar");
-  raiz.removeAttribute("data-novo");
 }
