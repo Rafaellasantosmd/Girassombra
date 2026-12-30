@@ -1,10 +1,10 @@
 // Guarda o site no aparelho para abrir na hora e sem internet.
 // VERSAO sai do conteúdo dos arquivos: rode "npm run versao" depois de mexer em docs/. O teste confere.
-const VERSAO = "ccf764c91d";
+const VERSAO = "ddcd7d334a";
 const SITE = `girassombra-site-${VERSAO}`, DADOS = "girassombra-dados", LETRAS = "girassombra-letras";
 const ARQUIVOS = [
   "./", "estilo.css", "ajustes.js", "app.js", "base.js", "calculo.js", "caminhos.js", "cena.js", "ceu.js", "clima.js", "cores.js", "dados.js", "horarios.js", "icones.js", "instalar.js",
-  "link.js", "mapa.js", "preferencias.js", "rotas.js", "seletor.js", "telas.js", "temas.js", "viagem.js", "viagens.js", "manifest.webmanifest",
+  "link.js", "mapa.js", "mascotes.js", "montar.css", "montar.js", "preferencias.js", "rotas.js", "seletor.js", "telas.js", "temas.js", "viagem.js", "viagens.js", "manifest.webmanifest",
   "mascote/cabeca.svg", "mascote/direita.svg", "mascote/dormindo.svg", "mascote/duvida.svg", "mascote/esquerda.svg", "mascote/ola.svg", "mascote/tanto-faz.svg", "mascote/icone-192.png",
 ];
 const raiz = new URL("./", self.location.href);
@@ -42,5 +42,7 @@ self.addEventListener("fetch", (e) => {
   const nome = url.pathname.slice(raiz.pathname.length);
   if (nome.startsWith("dados/")) { e.respondWith(redePrimeiro(p, 2500)); return; }
   if (nome === "" || nome === "index.html") { e.respondWith(caches.open(SITE).then((c) => c.match(raiz.href)).then((r) => r ?? fetch(p))); return; }
+  // Os outros mascotes só são guardados quando a pessoa escolhe. Sem internet e sem o desenho, entra o girassol na mesma pose.
+  if (nome.startsWith("mascotes/")) { e.respondWith(guardadoPrimeiro(p, SITE).catch(() => caches.open(SITE).then((c) => c.match(new URL(`mascote/${nome.split("/").pop()}`, raiz).href)).then((r) => r ?? Response.error()))); return; }
   if (ARQUIVOS.includes(nome)) e.respondWith(caches.open(SITE).then((c) => c.match(new URL(nome, raiz).href)).then((r) => r ?? fetch(p)));
 });

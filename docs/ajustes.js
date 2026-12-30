@@ -3,7 +3,8 @@ import { TEMAS } from "./temas.js";
 import { CENARIOS, FAIXAS, desenharCena, desenharLateral } from "./cena.js";
 import { posicaoDoSol } from "./calculo.js";
 import { $, animar, agoraNoRio, avisar, botao, comDesenho, criar, memoria, telaLarga, toque, vibrar } from "./base.js";
-import { BLOCOS, CORES, FAMILIAS, OPCOES, PADRAO, TITULO, aoMudar, aplicar, coresDoTema, desfazer, mudar, podeDesfazer, prefs, validar } from "./preferencias.js";
+import { MASCOTES } from "./mascotes.js";
+import { BLOCOS, CORES, FAMILIAS, OPCOES, PADRAO, aoMudar, aplicar, coresDoTema, desfazer, mascoteAtual, mudar, podeDesfazer, prefs, validar } from "./preferencias.js";
 import { acrescentar, aoMudarViagens, apagarTodas, todas, validarViagens } from "./viagens.js";
 import { aoEntrar } from "./telas.js";
 import { seletorDeCor, notaDaCor } from "./seletor.js";
@@ -11,13 +12,13 @@ import { seletorDeCor, notaDaCor } from "./seletor.js";
 const PRONTOS = [
   ["Original", {}],
   ["Dia de praia", { tema: "mar", cenario: "praia", onibus: "#ffc91f", faixa: "onda", corFaixa: "#ff5c9e", letreiro: "PRAIA", letra: "gibi", cantos: "redondo" }],
-  ["Noite na Lapa", { tema: "tarde", cenario: "lapa", onibus: "#f0383b", faixa: "raio", corFaixa: "#ffc91f", letreiro: "LAPA", letra: "cartaz", cantos: "reto", fala: "dramatica" }],
-  ["Jardim", { tema: "melancia", cenario: "mata", onibus: "#ffffff", faixa: "flores", corFaixa: "#ff5c9e", letreiro: "JARDIM", letra: "gibi", cantos: "redondo", fala: "fofa" }],
+  ["Noite na Lapa", { tema: "tarde", cenario: "lapa", onibus: "#f0383b", faixa: "raio", corFaixa: "#ffc91f", letreiro: "LAPA", letra: "cartaz", cantos: "reto" }],
+  ["Jardim", { tema: "melancia", cenario: "mata", onibus: "#ffffff", faixa: "flores", corFaixa: "#ff5c9e", letreiro: "JARDIM", letra: "gibi", cantos: "redondo" }],
   ["Açaí", { tema: "acai", cenario: "simples", onibus: "#a34ee0", faixa: "bolas", corFaixa: "#b5e550", letreiro: "COM GRANOLA", letra: "cartaz", cantos: "redondo" }],
-  ["Sem firula", { tema: "asfalto", cenario: "simples", mascote: false, onibus: "#ffffff", faixa: "reta", corFaixa: "#23202e", letreiro: "CENTRO", letra: "placa", cantos: "medio", fala: "muda", movimento: false }],
+  ["Sem firula", { tema: "asfalto", cenario: "simples", onibus: "#ffffff", faixa: "reta", corFaixa: "#23202e", letreiro: "CENTRO", letra: "placa", cantos: "medio", movimento: false }],
 ];
-// O que um visual pronto ou o "voltar ao original" não mexem: leitura e preferências não são enfeite.
-const manter = () => { const { tamanho, contraste, modo, titulo, comecar, abrir, clima, vibracao, ordem, ocultos } = prefs(); return { tamanho, contraste, modo, titulo, comecar, abrir, clima, vibracao, ordem, ocultos }; };
+// O que um visual pronto ou o "voltar ao original" não mexem: leitura e preferências não são enfeite, e o mascote é escolha à parte.
+const manter = () => { const { mascote, tamanho, contraste, modo, comecar, abrir, clima, vibracao, ordem, ocultos } = prefs(); return { mascote, tamanho, contraste, modo, comecar, abrir, clima, vibracao, ordem, ocultos }; };
 
 /* ---------- desenho do topo ---------- */
 function ceuDeAgora() {
@@ -25,7 +26,7 @@ function ceuDeAgora() {
   return { altura: posicaoDoSol(new Date(), -22.9, -43.3).altura, dia: Math.min(1, Math.max(0, (h + m / 60 - 5.5) / 13)) };
 }
 const desenhadas = new WeakMap();
-function desenharCenas() {
+export function desenharCenas() {
   for (const c of document.querySelectorAll(".cena")) {
     const [w, h] = [c.clientWidth, c.clientHeight];
     if (!w || !h) continue;
@@ -41,17 +42,21 @@ function desenharCenas() {
 
 /* ---------- peças ---------- */
 const sincronias = [];
-const sincronizar = () => { for (const f of sincronias) f(prefs()); };
+// Uma mesma peça pode existir nos Ajustes e em montar.js. O número evita ids e grupos repetidos.
+let pecas = 0;
+export const sincronizar = () => { for (const f of sincronias) f(prefs()); };
 const bolinha = (c, d = c) => `<svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="19" fill="${c}"/><path d="M35.4 8.6A19 19 0 0 1 8.6 35.4Z" fill="${d}"/><circle cx="22" cy="22" r="19.5" fill="none" stroke="var(--linha)" stroke-width="2"/></svg>`;
+
+const nomeUnico = (campo) => (document.getElementsByName(`v-${campo}`).length || $(`v-${campo}`) ? `v-${campo}-p${++pecas}` : `v-${campo}`);
 
 /** Grupo de opções. amostra(id) devolve o desenho de cada uma. */
 function grupo(campo, legenda, amostra, classe = "", opcoes = OPCOES[campo]) {
-  const caixa = criar("div", { class: `amostras ${classe}` });
-  const itens = Object.entries(opcoes).map(([id, nome], i) => {
-    const input = criar("input", { type: "radio", name: `v-${campo}`, id: `v-${campo}-${i}`, value: id });
+  const caixa = criar("div", { class: `amostras ${classe}` }), nome = nomeUnico(campo);
+  const itens = Object.entries(opcoes).map(([id, rotulo], i) => {
+    const input = criar("input", { type: "radio", name: nome, id: `${nome}-op${i}`, value: id });
     const desenho = amostra ? comDesenho("", "desenho") : null;
     input.addEventListener("change", () => { vibrar(6); mudar({ [campo]: id }); });
-    caixa.append(criar("label", { class: "amostra" }, input, ...(desenho ? [desenho] : []), criar("span", { class: "nome" }, nome)));
+    caixa.append(criar("label", { class: "amostra" }, input, ...(desenho ? [desenho] : []), criar("span", { class: "nome" }, rotulo)));
     return { id, input, desenho };
   });
   sincronias.push((v) => { for (const { id, input, desenho } of itens) { input.checked = v[campo] === id; if (desenho) desenho.innerHTML = amostra(id); } });
@@ -71,35 +76,68 @@ function chave(campo, rotulo, dica) {
   return criar("label", { class: "chave" }, criar("span", {}, rotulo, ...(dica ? [criar("small", {}, dica)] : [])), input);
 }
 function campoTexto(campo, rotulo, dica, max) {
-  const input = criar("input", { type: "text", id: `v-${campo}`, maxlength: max, autocomplete: "off", "aria-describedby": `v-${campo}-dica` });
+  const id = nomeUnico(campo), input = criar("input", { type: "text", id, maxlength: max, autocomplete: "off", "aria-describedby": `${id}-dica` });
   aoDigitar(input, campo);
   sincronias.push((v) => { if (document.activeElement !== input) input.value = v[campo]; });
-  return criar("div", { class: "campo" }, criar("label", { for: `v-${campo}` }, rotulo), criar("p", { class: "dica", id: `v-${campo}-dica` }, dica), input);
+  return criar("div", { class: "campo" }, criar("label", { for: id }, rotulo), criar("p", { class: "dica", id: `${id}-dica` }, dica), input);
+}
+
+/* ---------- escolhas usadas aqui e em montar.js ---------- */
+export function pecasDeCores() {
+  const nota = criar("p", { class: "dica" });
+  const minhas = criar("div", { class: "campo minhas-cores" }, seletorDeCor("corCeu", "Céu e topo"), seletorDeCor("corSombra", "Sombra e botões"), nota);
+  sincronias.push((v) => {
+    minhas.hidden = v.tema !== "meu";
+    nota.textContent = notaDaCor("corSombra", v.corSombra);
+  });
+  return [grupo("tema", "Cores do site", (id) => bolinha(...(id === "meu" ? [prefs().corCeu, prefs().corSombra] : [TEMAS[id].ceu, TEMAS[id].sombra])), "cores-lista"), minhas];
+}
+export const pecasDoOnibus = () => [
+  campoTexto("letreiro", "Letreiro", "Até 18 letras. Pode ser o destino, um apelido ou o que você quiser.", 18), comOutraCor("onibus", "Pintura"),
+  grupo("faixa", "Desenho", (id) => `<svg viewBox="-3 -12 212 126" width="124" height="74">${desenharLateral({ ...prefs(), faixa: id })}</svg>`, "", FAIXAS), comOutraCor("corFaixa", "Cor do desenho"),
+];
+export const pecasDoCenario = () => [grupo("cenario", "Cenário", (id) => desenharCena({ ...prefs(), cenario: id, mascote: "nenhum" }, { largura: 124, altura: 74, livre: 0 }), "", CENARIOS)];
+export function pecasDoMascote() {
+  const g = grupo("mascote", "Mascote", null, "mascotes");
+  // Os retratos não mudam, então entram uma vez só. O jeito de cada um vai junto para quem usa leitor de tela.
+  for (const input of g.querySelectorAll("input")) {
+    const m = MASCOTES.find((x) => x.id === input.value);
+    if (!m) continue;
+    const jeito = criar("span", { id: `${input.id}-jeito`, hidden: true }, `${m.planta}. ${m.personalidade}`);
+    input.setAttribute("aria-describedby", jeito.id);
+    input.after(criar("img", { src: m.imagens.cabeca, alt: "", width: 72, height: 72, loading: "lazy" }), jeito);
+  }
+  const quem = criar("p", { class: "quem-e", "aria-hidden": "true" });
+  sincronias.push((v) => {
+    const m = mascoteAtual(v);
+    quem.replaceChildren(...(m ? [criar("b", {}, `${m.nome}, ${m.planta.toLowerCase()}. `), m.personalidade] : ["O site fica sem mascote."]));
+  });
+  g.querySelector(".mascotes").before(quem);
+  return [g];
 }
 
 /* ---------- aparência ---------- */
 function botaoMini(x) {
   const e = validar(x), [c, s] = coresDoTema(e);
-  return `<svg viewBox="0 0 150 84" width="150" height="84"><path d="M0 0H150V84H0Z" fill="${c}"/><path d="M150 0V84H52Z" fill="${s}"/><g transform="translate(12 26) scale(.46)">${desenharLateral(e)}</g>${e.mascote ? '<image href="mascote/cabeca.svg" x="96" y="24" width="54" height="54"/>' : ""}</svg>`;
+  return `<svg viewBox="0 0 150 84" width="150" height="84"><path d="M0 0H150V84H0Z" fill="${c}"/><path d="M150 0V84H52Z" fill="${s}"/><g transform="translate(12 26) scale(.46)">${desenharLateral(e)}</g>${mascoteAtual() ? `<image href="${mascoteAtual().imagens.cabeca}" x="96" y="24" width="54" height="54"/>` : ""}</svg>`;
 }
 function montarAparencia() {
-  const prontos = criar("div", { class: "prontos" }, ...PRONTOS.map(([nome, x]) => botao({}, () => {
-    mudar({ ...PADRAO, ...x, ...manter() });
-    vibrar();
-    avisar(`Visual “${nome}” aplicado. Dá para mudar qualquer parte.`);
-  }, comDesenho(botaoMini(x), "desenho"), criar("span", {}, nome))));
-
-  const minhas = criar("div", { class: "campo minhas-cores" }, seletorDeCor("corCeu", "Céu e topo"), seletorDeCor("corSombra", "Sombra e botões"), criar("p", { class: "dica", id: "nota-cor" }));
-  sincronias.push((v) => {
-    minhas.hidden = v.tema !== "meu";
-    minhas.lastChild.textContent = notaDaCor("corSombra", v.corSombra);
-  });
+  const prontos = criar("div", { class: "prontos" }, ...PRONTOS.map(([nome, x]) => {
+    const desenho = comDesenho("", "desenho");
+    let com = "";
+    sincronias.push((v) => { if (com !== v.mascote) { com = v.mascote; desenho.innerHTML = botaoMini(x); } });
+    return botao({}, () => {
+      mudar({ ...PADRAO, ...x, ...manter() });
+      vibrar();
+      avisar(`Visual “${nome}” aplicado. Dá para mudar qualquer parte.`);
+    }, desenho, criar("span", {}, nome));
+  }));
 
   const partes = {
     Prontos: [prontos],
-    Cores: [grupo("tema", "Cores do site", (id) => bolinha(...(id === "meu" ? [prefs().corCeu, prefs().corSombra] : [TEMAS[id].ceu, TEMAS[id].sombra])), "cores-lista"), minhas, grupo("cantos", "Cantos dos botões", (id) => `<svg viewBox="0 0 44 30" width="44" height="30"><path d="${{ reto: "M2 30V2H44", medio: "M2 30V12Q2 2 12 2H44", redondo: "M2 30V26Q2 2 26 2H44" }[id]}" fill="none" stroke="currentColor" stroke-width="4"/></svg>`)],
-    Ônibus: [campoTexto("letreiro", "Letreiro", "Até 18 letras. Pode ser o destino, um apelido ou o que você quiser.", 18), comOutraCor("onibus", "Pintura"), grupo("faixa", "Desenho", (id) => `<svg viewBox="-3 -12 212 126" width="124" height="74">${desenharLateral({ ...prefs(), faixa: id })}</svg>`, "", FAIXAS), comOutraCor("corFaixa", "Cor do desenho")],
-    Topo: [campoTexto("titulo", "Frase da abertura", `Vazio volta para “${TITULO}”`, 60), grupo("cenario", "Cenário", (id) => desenharCena({ ...prefs(), cenario: id, mascote: false }, { largura: 124, altura: 74, livre: 0 }), "", CENARIOS), chave("mascote", "Mostrar o mascote"), grupo("fala", "Jeito de o mascote falar")],
+    Cores: [...pecasDeCores(), grupo("cantos", "Cantos dos botões", (id) => `<svg viewBox="0 0 44 30" width="44" height="30"><path d="${{ reto: "M2 30V2H44", medio: "M2 30V12Q2 2 12 2H44", redondo: "M2 30V26Q2 2 26 2H44" }[id]}" fill="none" stroke="currentColor" stroke-width="4"/></svg>`)],
+    Ônibus: pecasDoOnibus(),
+    Topo: [...pecasDoMascote(), ...pecasDoCenario()],
   };
   const nomes = Object.keys(partes), abas = [], paineis = [];
   const escolher = (i, focar) => {
@@ -221,12 +259,14 @@ export function prepararAjustes() {
     $("resumo-leitura").textContent = `Texto ${OPCOES.tamanho[v.tamanho].toLowerCase()}, ${v.movimento ? "com" : "sem"} animações`;
     $("resumo-preferencias").textContent = `Começa ${v.comecar === "reta" ? "de onde para onde" : "pela linha"}`;
     $("desfazer").disabled = !podeDesfazer();
-    $("titulo-buscar").textContent = v.titulo || TITULO;
+    const mascote = mascoteAtual();
+    $("flor-duvida").hidden = !mascote;
+    if (mascote) $("flor-duvida").src = mascote.imagens.duvida;
   });
   $("desfazer").addEventListener("click", () => { desfazer(); vibrar(6); avisar("Última mudança desfeita."); });
   $("sortear").addEventListener("click", sortear);
   aoMudar(() => { desenharCenas(); arrumarBlocos(prefs()); sincronizar(); });
-  for (const rota of ["buscar", "ajustes", "ajustes/aparencia"]) aoEntrar(rota, desenharCenas);
+  for (const rota of ["buscar", "ajustes", "ajustes/aparencia", "montar"]) aoEntrar(rota, desenharCenas);
   new ResizeObserver(desenharCenas).observe(document.body);
   aplicar();
   if (!memoria.funciona) $("sem-memoria").hidden = false;

@@ -1,0 +1,78 @@
+/* Tela de montar o site em etapas (montar.js) e escolha de mascote. */
+
+/* Enquanto montar.js não chega na primeira visita. Se ele não vier em 4 s, a busca aparece. */
+[data-novo] body>:not(script){animation:espera-montar 4s step-end}
+@keyframes espera-montar{from{visibility:hidden}}
+
+/* ---------- escolha de mascote ---------- */
+.mascotes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mascotes img{width:4.5rem;max-width:100%;height:auto;aspect-ratio:1}
+.mascotes .amostra{padding-inline:.3rem}
+.mascotes .amostra:last-child{grid-column:1/-1}
+.quem-e{margin:0 0 .7rem;min-height:2.7em;line-height:1.35}
+
+/* ---------- tela ---------- */
+[data-tela=montar]{padding-bottom:0}
+[data-tela=montar] .abas{display:none}
+[data-tela=montar] .recado{bottom:calc(6rem + var(--rodape))}
+#tela-montar{display:flex;flex-direction:column;min-height:100dvh}
+.montar-topo{z-index:4;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:1rem;padding:calc(.2rem + env(safe-area-inset-top,0px)) 1.125rem .3rem;background:var(--fundo)}
+.montar-conta{margin:0;font-weight:600;line-height:1.2}
+.montar-barra{grid-column:1/-1;grid-row:2;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.3rem}
+.montar-barra i{height:.35rem;border-radius:1rem;background:var(--linha);opacity:.45}
+@media(prefers-reduced-motion:no-preference){:root:not([data-parado]) .montar-barra i{transition:background .3s,opacity .3s}}
+.montar-barra [data-feita]{background:var(--azul);opacity:1}
+.montar-sair{min-width:3rem;min-height:3rem;padding:0 .2rem;font-weight:600;color:var(--azul);text-decoration:underline;background:none;border:0;cursor:pointer}
+.montar-escolhas{flex:1;padding:1rem 1.125rem .5rem}
+.montar-escolhas h1{font-size:1.7rem;margin-bottom:.5rem}
+/* Só a etapa do ônibus tem várias perguntas. Nas outras o título já diz o que é, e a legenda fica para o leitor de tela. */
+#tela-montar:not([data-etapa="4"]) .montar-painel legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.montar-painel .campo:last-child{margin-bottom:.5rem}
+.montar-rodape{position:sticky;bottom:0;z-index:3;display:flex;gap:.6rem;padding:.7rem 1.125rem calc(.7rem + var(--rodape));background:var(--fundo);border-top:1px solid var(--linha)}
+.montar-rodape .secundario{margin:0;min-height:3.5rem}
+.montar-rodape .principal{flex:1;width:auto;min-width:0}
+
+/* ---------- visualizador ---------- */
+.mini{z-index:3;overflow:hidden;border-bottom:2px solid var(--linha)}
+.mini p{margin:0}
+.mini-titulo{padding:.5rem 1.125rem 0;font:var(--peso-titulo) 1.4rem/1.1 var(--titulo)}
+.mini-cena{position:relative}
+.mini .cena{height:9.5rem}
+.mini-corpo{display:none}
+/* A fala só aparece na etapa do mascote, porque cobre parte do cenário e do ônibus. */
+#tela-montar:not([data-etapa="1"]) .mini-balao{display:none}
+.mini-balao{position:absolute;right:44%;top:.6rem;max-width:min(52%,15rem);padding:.45rem .8rem;background:#fff;color:#12181f;border:3px solid #1d1430;border-radius:1.1rem;font-weight:600;font-size:1rem;line-height:1.25}
+.mini-balao::before{content:"";position:absolute;right:-.6rem;top:50%;width:1rem;height:1rem;background:#fff;border:solid #1d1430;border-width:3px 3px 0 0;rotate:45deg;translate:0 -50%}
+@media(min-height:34rem){
+  .montar-topo{position:sticky;top:0}
+  .mini{position:sticky;top:calc(3.85rem + env(safe-area-inset-top,0px))}
+  .montar-painel :is(input,button){scroll-margin-block:17rem 7rem}
+}
+/* celular deitado ou letra enorme: sobra pouca altura, então o visualizador rola junto */
+[data-tamanho=enorme] .mini .cena{height:6rem}
+
+@media(min-width:42rem){
+  :where(:root:not([data-celular])){
+    & #tela-montar{display:grid;grid-template:"mini topo" auto "mini escolhas" 1fr "mini rodape" auto/minmax(0,1fr) minmax(0,1fr)}
+    & .montar-topo{grid-area:topo;padding:1.2rem 2rem .4rem}
+    & .montar-escolhas{grid-area:escolhas;padding:1.2rem 2rem}
+    & .montar-rodape{grid-area:rodape;padding:1rem 2rem}
+    & .montar-topo,& .montar-escolhas,& .montar-rodape{width:100%;max-width:44rem}
+    & .montar-rodape .principal{flex:0 1 16rem;margin-left:auto}
+    & .montar-painel :is(input,button){scroll-margin-block:7rem 7rem}
+    & .mini{grid-area:mini;position:sticky;top:0;height:100dvh;display:grid;align-content:center;justify-items:center;padding:1.5rem;border:0;border-right:2px solid var(--linha);background:var(--escolha)}
+    & .mini>*{width:min(100%,25rem);border:solid var(--linha);border-width:0 2px}
+    & .mini>.topo{padding-top:.6rem;border-top-width:2px;border-radius:1.6rem 1.6rem 0 0;overflow:hidden}
+    & .mini-corpo{display:grid;gap:.8rem;padding:1.1rem;background:var(--fundo);border-bottom-width:2px;border-radius:0 0 1.6rem 1.6rem}
+    & .mini-corpo .principal{min-width:0}
+    & .mini-titulo{font-size:1.8rem}
+  }
+}
+.mini-campo{display:flex;align-items:center;gap:.8rem;min-height:3.4rem;padding:.5rem .8rem;border:2px solid var(--linha);border-radius:var(--canto)}
+.mini-resposta{padding-bottom:.8rem;border-radius:var(--canto)}
+.mini-resposta .mini-titulo{font-size:1.4rem}
+.mini-resposta .fala{padding-inline:1rem;margin-top:.4rem}
+.mini-resposta .fala img{width:5.75rem}
+/* tela larga e baixa: fica só o topo e a resposta */
+@media(min-width:42rem) and (max-height:46rem){:root:not([data-celular]) .mini-corpo>:not(.mini-resposta){display:none}}
+@media(min-width:42rem) and (max-height:29rem){:root:not([data-celular]){& .mini-corpo{display:none}& .mini>.topo{border-bottom-width:2px;border-radius:1.6rem}& .montar-rodape{padding-block:.5rem}}}

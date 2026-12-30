@@ -1,6 +1,7 @@
 // O que a pessoa escolhe: valores aceitos, padrão, memória e aplicação no site. As telas de escolha ficam em ajustes.js.
 import { TEMAS, cssDoTema } from "./temas.js";
 import { CENARIOS, FAIXAS } from "./cena.js";
+import { MASCOTES, MASCOTE_PADRAO, acharMascote } from "./mascotes.js";
 import { memoria, texto, toque } from "./base.js";
 
 const CHAVE = "girassombra:visual", CHAVE_CSS = "girassombra:visual:css";
@@ -14,17 +15,17 @@ export const OPCOES = {
   cenario: CENARIOS, faixa: FAIXAS, letra: { cartaz: "Cartaz", placa: "Placa", gibi: "Gibi", facil: "Fácil de ler" },
   cantos: { reto: "Retos", medio: "Suaves", redondo: "Bem redondos" },
   tamanho: { normal: "Normal", grande: "Grande", enorme: "Enorme" },
-  fala: { carioca: "Carioca", fofa: "Fofo", dramatica: "Dramático", direta: "Direto", muda: "Sem fala" },
+  mascote: { ...Object.fromEntries(MASCOTES.map((m) => [m.id, m.nome])), nenhum: "Sem mascote" },
   comecar: { linha: "Pela linha", reta: "De onde para onde" },
   abrir: { buscar: "Buscar", viagens: "Minhas viagens" },
 };
+// "mascote" já foi sim ou não, e um visual pronto o desligava sem avisar. Valor antigo não é um id, então cai no padrão e o mascote volta.
 export const PADRAO = {
-  tema: "meiodia", corCeu: "#ffd12e", corSombra: "#0b4da2", modo: "auto", cenario: "orla", mascote: true,
-  titulo: "", onibus: "#ffffff", faixa: "onda", corFaixa: "#1f6fe0", letreiro: "GIRASSOMBRA",
+  tema: "meiodia", corCeu: "#ffd12e", corSombra: "#0b4da2", modo: "auto", cenario: "orla", mascote: MASCOTE_PADRAO,
+  onibus: "#ffffff", faixa: "onda", corFaixa: "#1f6fe0", letreiro: "GIRASSOMBRA",
   letra: "cartaz", tamanho: "normal", cantos: "medio", contraste: false, movimento: true, vibracao: true,
-  fala: "carioca", comecar: "linha", abrir: "buscar", clima: true, ordem: "horarios,barras,trechos,mapa", ocultos: "",
+  comecar: "linha", abrir: "buscar", clima: true, ordem: "horarios,barras,trechos,mapa", ocultos: "",
 };
-export const TITULO = "De que lado eu sento?";
 
 const ehCor = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 function ordemValida(t) {
@@ -43,7 +44,6 @@ export function validar(x) {
     if (typeof padrao === "boolean") v[k] = n === true;
     else if (k.startsWith("cor") || k === "onibus") { if (ehCor(n)) v[k] = n.toLowerCase(); }
     else if (OPCOES[k]) { if (typeof n === "string" && Object.hasOwn(OPCOES[k], n)) v[k] = n; }
-    else if (k === "titulo") v[k] = texto(n, 60);
     else if (k === "letreiro") v[k] = texto(n, 18);
     else if (k === "ordem") v[k] = ordemValida(n);
     else if (k === "ocultos") v[k] = String(n).split(",").filter((b) => Object.hasOwn(BLOCOS, b)).join(",");
@@ -56,6 +56,8 @@ let passado = [];
 const ouvintes = [];
 /** Escolhas de agora. Não altere o objeto: use mudar(). */
 export const prefs = () => v;
+/** O mascote escolhido, ou null para quem não quer nenhum. */
+export const mascoteAtual = (e = v) => (e.mascote === "nenhum" ? null : acharMascote(e.mascote));
 export const podeDesfazer = () => passado.length > 0;
 export const aoMudar = (f) => { ouvintes.push(f); };
 

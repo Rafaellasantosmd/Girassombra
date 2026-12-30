@@ -36,7 +36,8 @@ Não há dependências para instalar nem etapa de build.
 | `docs/ajustes.js`, `preferencias.js`, `temas.js`, `cena.js`, `icones.js` | Ajustes, cores com contraste garantido e desenhos |
 | `docs/seletor.js`, `cores.js` | Seletor de cores e as contas dele |
 | `docs/viagens.js`, `instalar.js`, `sw.js` | Viagens guardadas, instalação e uso sem internet |
-| `docs/mascote/` | O mascote. Os desenhos saem de `scripts/mascote/` |
+| `docs/montar.js`, `montar.css` | Tela de montar o site em etapas, com visualizador |
+| `docs/mascotes.js`, `mascotes/`, `mascote/` | Nomes, falas e desenhos dos mascotes. `mascote/` é o girassol, o ícone e o cartão. O girassol sai de `scripts/mascote/` |
 | `docs/dados/` | Dados gerados. Não edite à mão |
 | `scripts/gerar-dados.mjs` | Gera `docs/dados` a partir do GTFS |
 | `scripts/itinerarios.mjs` | Completa as linhas com o mapa oficial de itinerários |

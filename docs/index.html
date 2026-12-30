@@ -16,8 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Grandstander:wght@700&family=Lilita+One&display=swap">
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="montar.css">
 <script>/* Celular em "Site para computador": o navegador finge uma tela de uns 980 px e tudo encolhe. Aqui o site percebe, volta ao desenho de celular e aumenta tudo na mesma proporção. */(()=>{const r=document.documentElement;let antes=0;const medir=(sempre)=>{const l=r.clientWidth;if(!l||(l===antes&&sempre!==true))return;antes=l;const t=[screen.width,screen.height].sort((a,b)=>a-b),tela=innerHeight>innerWidth?t[0]:t[1],real=tela<l?tela:l*(window.visualViewport?.scale??1),f=l/real,celular=navigator.maxTouchPoints>0&&real<600&&f>1.3;r.toggleAttribute("data-celular",celular);if(celular)r.style.setProperty("--tela",f.toFixed(3));else r.style.removeProperty("--tela")};medir(true);addEventListener("resize",medir);addEventListener("load",()=>medir(true))})()</script>
-<script>/* aplica o tema guardado antes de desenhar a página, para não piscar */try{const c=localStorage.getItem("girassombra:visual:css");if(c)document.head.append(Object.assign(document.createElement("style"),{id:"tema-salvo",textContent:c}));const v=JSON.parse(localStorage.getItem("girassombra:visual"));if(v&&v.movimento===false)document.documentElement.setAttribute("data-parado","")}catch{}</script>
+<script>/* aplica o tema guardado antes de desenhar a página, para não piscar */try{const c=localStorage.getItem("girassombra:visual:css");if(c)document.head.append(Object.assign(document.createElement("style"),{id:"tema-salvo",textContent:c}));const v=JSON.parse(localStorage.getItem("girassombra:visual"));if(v&&v.movimento===false)document.documentElement.setAttribute("data-parado","");/* primeira visita: montar.js vai abrir a tela de montar, então a busca não aparece antes. Quem já usava o site ou veio por um link não passa por isso */const g=k=>localStorage.getItem("girassombra:"+k);if(g("montar")==="pendente"||(!c&&g("montar")===null)){localStorage.setItem("girassombra:montar","pendente");if(!location.hash&&!g("viagem")&&!g("viagens"))document.documentElement.setAttribute("data-novo","")}}catch{}</script>
 </head>
 <body data-tela="buscar">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -162,7 +163,7 @@
           </div>
           <div class="so-pronto">
             <div id="onibus"></div>
-            <div id="fala" class="fala" aria-hidden="true"><img id="fala-flor" src="mascote/ola.svg" alt="" width="138" height="150"><p id="fala-texto"></p></div>
+            <div id="fala" class="fala" aria-hidden="true"><img id="fala-flor" alt="" width="138" height="150"><p id="fala-texto"></p></div>
           </div>
         </div>
       </div>
@@ -218,7 +219,7 @@
     <div class="painel"><div class="miolo">
       <ul id="lista-viagens"></ul>
       <div id="sem-viagens" class="vazio">
-        <img src="mascote/duvida.svg" alt="" width="150" height="163">
+        <img id="flor-duvida" alt="" width="150" height="163">
         <p>Guarde uma viagem na tela da resposta e ela aparece aqui, já com o lado de agora.</p>
         <a class="principal" href="#">Procurar um ônibus</a>
       </div>
@@ -230,6 +231,7 @@
     <div class="painel"><div class="miolo">
       <a class="convite" href="#ajustes/aparencia"><span class="cena"></span><span class="convite-texto"><b>Deixe do seu jeito</b><small id="resumo-aparencia"></small></span></a>
       <ul class="menu">
+        <li><a href="#montar"><b>Montar passo a passo</b><small>Mascote, cores, cenário e ônibus</small></a></li>
         <li><a href="#ajustes/leitura"><b>Leitura e movimento</b><small id="resumo-leitura"></small></a></li>
         <li><a href="#ajustes/preferencias"><b>Preferências</b><small id="resumo-preferencias"></small></a></li>
         <li><a href="#ajustes/instalar"><b>Instalar e usar sem internet</b><small id="resumo-instalar"></small></a></li>

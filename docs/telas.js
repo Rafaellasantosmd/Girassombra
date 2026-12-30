@@ -4,6 +4,7 @@ import { $, limparAviso, parado, vibrar } from "./base.js";
 /* aba: qual fica marcada embaixo. fundo: quantos passos para dentro, para a tela deslizar para o lado certo. */
 const TELAS = {
   buscar: { aba: 0, fundo: 0 }, caminhos: { aba: 0, fundo: 1 }, resultado: { aba: 0, fundo: 2 }, viagens: { aba: 1, fundo: 0 }, ajustes: { aba: 2, fundo: 0 },
+  montar: { aba: 2, fundo: 1 },
   "ajustes/aparencia": { aba: 2, fundo: 1 }, "ajustes/leitura": { aba: 2, fundo: 1 }, "ajustes/preferencias": { aba: 2, fundo: 1 },
   "ajustes/instalar": { aba: 2, fundo: 1 }, "ajustes/guardados": { aba: 2, fundo: 1 }, "ajustes/sobre": { aba: 2, fundo: 1 },
 };
@@ -22,6 +23,7 @@ export const trocarEndereco = (endereco) => history.replaceState(null, "", ender
 function lerRota() {
   const h = location.hash.slice(1);
   if (Object.hasOwn(TELAS, h) && !["resultado", "caminhos"].includes(h)) return h;
+  if (/^montar\/\d$/.test(h)) return "montar"; // cada etapa tem endereço, para o voltar do celular
   return (h && rotaDoEndereco(location.hash)) || "buscar";
 }
 

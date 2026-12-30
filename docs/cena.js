@@ -1,4 +1,5 @@
 // Desenho do topo: cenário, ônibus da pessoa e o mascote na sombra. É enfeite, então fica fora do leitor de tela.
+import { acharMascote } from "./mascotes.js";
 const TINTA = "#1d1430";
 export const CENARIOS = { orla: "Orla", lapa: "Lapa", ponto: "Cidade", praia: "Praia", mata: "Mata", simples: "Só cor" };
 export const FAIXAS = { onda: "Onda", reta: "Reta", raio: "Raio", bolas: "Bolinhas", flores: "Flores", lisa: "Sem faixa" };
@@ -47,7 +48,7 @@ export function desenharLateral({ onibus, faixa, corFaixa, letreiro }) {
  */
 export function desenharCena(v, { largura, altura: total, livre, ceu, sobra = 0 }) {
   const altura = total - sobra, k = altura / 230, fim = total / k, L = largura / k, x0 = L * livre, l = L - x0;
-  const larguraFlor = 182, flor = v.mascote ? L - larguraFlor + (l < 380 ? 14 : -l * 0.05) : L;
+  const larguraFlor = 182, comMascote = v.mascote !== "nenhum", flor = comMascote ? L - larguraFlor + (l < 380 ? 14 : -l * 0.05) : L;
   const chao = v.cenario === "orla"
     ? `<path d="M0 188H${L}V${fim}H0Z" fill="var(--cena-chao)"/>${[199, 213, 227, 241, 255].map((y) => `<path d="M-10 ${y}${repetir(0, L + 40, 40, () => "q10-10 20 0t20 0")}v5${repetir(0, L + 40, 40, () => "q-10 10-20 0t-20 0")}z" fill="${TINTA}"/>`).join("")}`
     : `<path d="M0 188H${L}V${fim}H0Z" fill="var(--cena-perto)"/>`;
@@ -60,5 +61,5 @@ export function desenharCena(v, { largura, altura: total, livre, ceu, sobra = 0 
     ${astro}${(FUNDOS[v.cenario] ?? FUNDOS.simples)(x0, l)}${chao}
     <path d="M${L} ${livre ? -5 : 20}V${fim}H${L - Math.min(l * 0.62, 330) * (fim + 5) / 235}Z" fill="var(--cena-sombra)" fill-opacity=".94"/>
     <g transform="translate(${livre ? x0 + Math.max(0, (flor - x0 - 210) * 0.45) : flor > 240 ? (flor - 206) * 0.5 : flor - 210} 105)"><g class="onibus-lado">${desenharLateral(v)}</g></g>
-    ${v.mascote ? `<image href="mascote/ola.svg" x="${flor}" y="28" width="${larguraFlor}" height="198"/>` : ""}</svg>`;
+    ${comMascote ? `<image href="${acharMascote(v.mascote).imagens.ola}" x="${flor}" y="28" width="${larguraFlor}" height="198"/>` : ""}</svg>`;
 }

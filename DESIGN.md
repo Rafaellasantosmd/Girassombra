@@ -26,12 +26,15 @@ Uma flor de óculos escuros, na sombra, de costas para o sol. O humor fica no ma
 - `--titulo` em títulos, rótulos e botão principal. `--texto` no resto. Nada abaixo de 16 px, e o texto comum tem 18 px.
 
 ## Mascote
-- Um só, sem edição. Use os SVGs de `mascote/`. Não mude cor, óculos ou proporção.
+- São seis plantas prontas, em `mascotes.js`. A pessoa escolhe uma, ou nenhuma, e não edita o desenho. Não mude cor, óculos ou proporção. O girassol é o padrão e a marca do site.
+- Leia o caminho em `imagens[pose]`. Carregue só as poses do escolhido.
+- Cada mascote tem um conjunto só de falas, simples e sem gíria. Visual pronto e sorteio não trocam nem tiram o mascote.
 - Contorno branco sempre. Mínimo de 40 px para a cabeça e 110 px para o corpo inteiro.
 - Nunca entre a pessoa e a resposta. A fala dele é extra e fica escondida do leitor de tela.
 
 ## Personalização
 - O padrão funciona sem tocar em nada. Personalizar nunca é etapa obrigatória.
+- A tela de montar (`montar.js`) abre sozinha só na primeira visita, com "Pular" sempre à vista. Link de viagem vai direto para a resposta. No celular o visualizador fica em cima; em tela larga, à esquerda. Etapa nova só se for uma escolha que se vê no visualizador.
 - Toda mudança vale na hora, deixa o site completo e pode ser desfeita.
 - A resposta do lado não pode ser escondida nem mudar de lugar.
 - Sem sequência de dias, item bloqueado, aviso para voltar ou texto que culpa.

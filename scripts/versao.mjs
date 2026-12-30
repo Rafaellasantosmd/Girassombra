@@ -10,7 +10,9 @@ export function calcularVersao() {
   const h = crypto.createHash("sha256");
   // Fim de linha e a própria versão não contam, para dar o mesmo em qualquer computador.
   h.update(lerSW().replace(/const VERSAO = ".*";/, "").replaceAll("\r\n", "\n"));
-  for (const a of arquivosDoSite()) {
+  // Os mascotes fora de ARQUIVOS também contam: ficam no mesmo cache e precisam ser trocados quando o desenho muda.
+  const mascotes = fs.readdirSync(path.join(DOCS, "mascotes"), { recursive: true }).map((a) => `mascotes/${a.replaceAll("\\", "/")}`).filter((a) => a.endsWith(".svg")).sort();
+  for (const a of [...arquivosDoSite(), ...mascotes]) {
     const dados = fs.readFileSync(path.join(DOCS, a));
     h.update(a).update(a.endsWith(".png") ? dados : dados.toString("utf8").replaceAll("\r\n", "\n"));
   }

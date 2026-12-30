@@ -11,9 +11,11 @@ import { linhas, locais, sentidosDa, montarLinha, montarReta, pertoDemais, carre
 import { ceuFechado } from "./clima.js";
 import { $, abrirFolha, agoraNoRio, animar, avisar, botao, criar, dataBR, diaFalado, memoria, parado, prepararFolha, semAcento, vibrar } from "./base.js";
 import { aoEntrar, comecar, ir, rotaAtual, trocarEndereco } from "./telas.js";
-import { prefs } from "./preferencias.js";
+import { mascoteAtual, prefs } from "./preferencias.js";
+import { POSE_POR_SITUACAO } from "./mascotes.js";
 import { aoMudarViagens, igual, novaFicha, prepararViagens, todas } from "./viagens.js";
 import { prepararAjustes } from "./ajustes.js";
+import { prepararMontar } from "./montar.js";
 import { prepararInstalar } from "./instalar.js";
 
 const CHAVE = "girassombra:viagem", CHAVE_RECENTES = "girassombra:recentes";
@@ -281,13 +283,6 @@ const TEXTOS = {
 const CURTO = { esquerdo: "Esquerdo", direito: "Direito", "tanto-faz": "Tanto faz", "sem-sol": "Sem sol" };
 const PASSA = { esquerdo: "o melhor lado passa a ser o esquerdo", direito: "o melhor lado passa a ser o direito", "tanto-faz": "tanto faz o lado", "sem-sol": "já não tem sol" };
 const EPOCA = { esquerdo: "o melhor lado é o esquerdo", direito: "o melhor lado é o direito", "tanto-faz": "tanto faz o lado", "sem-sol": "não tem sol" };
-const FALAS = {
-  carioca: { esquerdo: "Vai de esquerda e curte a sombra.", direito: "Cola na direita que é sucesso.", "tanto-faz": "Senta onde der e seja feliz.", "sem-sol": "Relaxa, sol aqui não entra." },
-  fofa: { esquerdo: "Guardei um lugar na esquerda para você.", direito: "Guardei um lugar na direita para você.", "tanto-faz": "Pode escolher o seu preferido!", "sem-sol": "Boa viagem. Descansa um pouquinho." },
-  dramatica: { esquerdo: "Esquerda! Salve-se enquanto há tempo!", direito: "Direita! Não olhe para trás!", "tanto-faz": "Não há escapatória. Nem perigo.", "sem-sol": "Enfim, a escuridão me acolhe." },
-  direta: { esquerdo: "Esquerda.", direito: "Direita.", "tanto-faz": "Qualquer lado.", "sem-sol": "Sem sol." },
-};
-const POSES = { esquerdo: "esquerda", direito: "direita", "tanto-faz": "tanto-faz", "sem-sol": "dormindo" };
 
 // Ônibus visto de cima, com a frente para o alto. Decorativo: o texto ao lado diz o mesmo.
 function desenharOnibus(lado) {
@@ -368,11 +363,7 @@ function mostrarResultado(soHora) {
   $("ressalva").hidden = !m.ressalva;
   $("ressalva").textContent = m.ressalva;
 
-  const frase = FALAS[prefs().fala]?.[r.lado];
-  $("fala").hidden = !prefs().mascote;
-  $("fala-flor").src = `mascote/${POSES[r.lado]}.svg`;
-  $("fala-texto").hidden = !frase;
-  $("fala-texto").textContent = frase ?? "";
+  mostrarMascote();
 
   $("ver-volta").hidden = !m.volta;
   $("compartilhar").hidden = !compartilhavel();
@@ -385,6 +376,14 @@ function mostrarResultado(soHora) {
   if (soHora) $("anuncio").textContent = `Saindo às ${hora}: ${TEXTOS[r.lado][0]}.`;
   if (!(soHora && atualizarMapa(cenaDoMapa(r)))) esperarMapa(r);
   mostrarLegenda(r);
+}
+
+function mostrarMascote() {
+  const mascote = mascoteAtual();
+  $("fala").hidden = !mascote;
+  if (!mascote || !mostrada) return;
+  $("fala-flor").src = mascote.imagens[POSE_POR_SITUACAO[mostrada.lado]];
+  $("fala-texto").textContent = mascote.falas[mostrada.lado];
 }
 
 function mostrarGuardar() {
@@ -545,6 +544,7 @@ trocarQuando();
 trocarModo();
 prepararViagens();
 prepararAjustes();
+prepararMontar();
 prepararCaminhos({ abrirResultado, estimar, usarLinha() { $("modo-linha").checked = true; trocarModo(); ir("#"); } });
 comecar((h) => (ehCaminho(h) ? "caminhos" : lerLink(h) !== null || (h === "#resultado" && atual !== null) ? "resultado" : null));
 prepararInstalar();
